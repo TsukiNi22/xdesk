@@ -4,10 +4,13 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths-ignore:
-      - '**.md'
-      - '**.txt'
-      - 'docs/**'
+    paths: # not *.md / *.txt / docs/ only, but the build files (CMakeLists.txt, cmake/) always run it
+      - '**'
+      - '!**.md'
+      - '!**.txt'
+      - '!docs/**'
+      - '**/CMakeLists.txt'
+      - 'cmake/**'
 
 permissions:
   actions: write
