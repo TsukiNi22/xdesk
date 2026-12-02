@@ -44,7 +44,7 @@ Needs `mingw64-gcc-c++ mingw64-qt6-qtbase mingw64-openssl mingw64-libjpeg-turbo 
 | Name | Version | Fedora (`dnf`) |
 |---|---|---|
 | `clang++` / `cmake` | C++20 / `>= 3.20` | `clang cmake` |
-| `libutils` | `>= 4.1.0` | `libutils` |
+| `libutils` | `5.x` (`>= 5.0.0`) | `libutils` |
 | Qt 6 (Core Gui Widgets Network) | `>= 6.4` | `qt6-qtbase-devel` |
 | OpenSSL | `>= 3.2` (`3.5` for ML-KEM) | `openssl-devel` |
 | libjpeg-turbo | any | `libjpeg-turbo-devel` |
