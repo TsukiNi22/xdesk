@@ -28,16 +28,16 @@ File Description:
 #include "xdesk/core/Config.hpp"
 #include <QSslConfiguration>
 #include <QJsonDocument>
-#include <QJsonArray>
-#include <QPainter>
-#include <QBuffer>
 #include <QImageReader>
+#include <QJsonArray>
+#include <functional>
 #include <QHostInfo>
 #include <QDateTime>
 #include <QSaveFile>
-#include <functional>
 #include <algorithm>
+#include <QPainter>
 #include <QSysInfo>
+#include <QBuffer>
 #include <cstring>
 #include <QFile>
 
@@ -539,10 +539,18 @@ void xdesk::client::Client::key(const QString& code, const bool down)
 
 void xdesk::client::Client::text(const QString& text)
 {
-    net::ByteWriter w(net::Binary::Text, 64);
-
     if (this->_state != State::Active || this->_options.viewOnly || text.isEmpty()) return;
-    this->_ws->sendBinary(w.bytes(text.toUtf8()).data());
+    for (const QString& piece: net::split_text(net::cut_text(text, net::TEXT_TOTAL))) {
+        net::ByteWriter w(net::Binary::Text, 64);
+        this->_ws->sendBinary(w.bytes(piece.toUtf8()).data());
+    }
+    if (text.size() > net::TEXT_TOTAL) emit this->message("Text too long: only its first " + QString::number(net::TEXT_TOTAL) + " characters are typed");
+}
+
+void xdesk::client::Client::pointerLeave(void)
+{
+    if (this->_state != State::Active || this->_options.viewOnly) return;
+    this->_ws->sendText(R"({"t":"pointer_leave"})");
 }
 
 void xdesk::client::Client::setQuality(const int quality, const double scale, const int fps)

@@ -26,19 +26,19 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>          // _hot, _cold, _nodiscard
+    #include "../platform/AvCodec.hpp"  // xdesk::platform::AvDecoder
     #include "../net/WebSocket.hpp"     // xdesk::net::WebSocket
     #include "../platform/H264.hpp"     // xdesk::platform::H264Decoder
-    #include "../platform/AvCodec.hpp"  // xdesk::platform::AvDecoder
-    #include <QJsonArray>               // QJsonArray
-    #include <QRectF>                   // QRectF
     #include "../net/Protocol.hpp"      // xdesk::net::ClientKind, xdesk::net::MouseButton
     #include "UdpLink.hpp"              // xdesk::client::UdpLink
     #include <QJsonObject>              // QJsonObject
+    #include <QJsonArray>               // QJsonArray
     #include <QByteArray>               // QByteArray
     #include <QObject>                  // QObject
     #include <QString>                  // QString
     #include <cstdint>                  // std::uint8_t
     #include <QVector>                  // QVector
+    #include <QRectF>                   // QRectF
     #include <QTimer>                   // QTimer
     #include <QImage>                   // QImage
     #include <QPoint>                   // QPoint
@@ -127,6 +127,7 @@ class Client: public QObject {
         _hot void mouseWheel(const int dx, const int dy);
         _hot void key(const QString& code, const bool down);
         _hot void text(const QString& text);
+        _cold void pointerLeave(void); // the pointer left the view: the host parks its own (no tooltip / hover left there)
         void setQuality(const int quality, const double scale, const int fps);
         void requestMode(const QString& mode); // view | control
         void setView(const QRectF& view); // part of the host screen shown (shares of it): only its tiles are sent

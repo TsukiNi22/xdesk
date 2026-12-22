@@ -64,6 +64,7 @@
             clipGetTitle: "Copier ici le presse-papier de l'ordinateur", clipSendTitle: "Envoyer le presse-papier de cet appareil à l'ordinateur",
             clipAutoTitle: "Copier d'un côté, coller de l'autre", clipGot: "Presse-papier de l'ordinateur copié", clipSent: "Presse-papier envoyé à l'ordinateur",
             clipEmpty: "Presse-papier vide", clipCopyPrompt: "Presse-papier de l'ordinateur (copiez-le)", clipDenied: "L'hôte n'a pas donné le droit au presse-papier.",
+            textCut: "Texte trop long : seuls ses 16384 premiers caractères sont tapés",
             focusBack: "Clavier rendu à la page : Tab / flèches pour naviguer, Entrée pour activer, revenez sur l'écran pour contrôler",
             focusScreen: "Les touches vont à l'ordinateur distant (Tab compris) : Ctrl+Alt+Maj pour les récupérer",
             send: "Envoyer", erase: "Effacer", linePlaceholder: "Tapez, puis envoyez (vide = Entrée)",
@@ -92,6 +93,7 @@
         clipGetTitle: "Copy the clipboard of the computer here", clipSendTitle: "Send the clipboard of this device to the computer",
         clipAutoTitle: "Copy on one side, paste on the other", clipGot: "Clipboard of the computer copied", clipSent: "Clipboard sent to the computer",
         clipEmpty: "Clipboard empty", clipCopyPrompt: "Clipboard of the computer (copy it)", clipDenied: "The host did not give the clipboard right.",
+        textCut: "Text too long: only its first 16384 characters are typed",
         focusBack: "Keyboard back to the page: Tab / arrows to move, Enter to activate, back on the screen to control",
         focusScreen: "Keys go to the remote computer (Tab too): Ctrl+Alt+Shift to get them back",
         send: "Send", erase: "Erase", linePlaceholder: "Type, then send (empty = Enter)",
@@ -1394,7 +1396,23 @@
         return {x: Math.max(0, Math.min(state.frameW - 1, x)), y: Math.max(0, Math.min(state.frameH - 1, y))};
     }
 
+    /* The pointer of the host stays where it was left: the item under it keeps its tooltip for ever. Told once the mouse
+     * leaves the screen (or the finger is lifted for a while in direct touch), the host parks its pointer
+    */
+    const TOUCH_LEAVE = 5000; // ms after the last finger (direct touch)
+    let pointerIn = false;
+    let touchLeave = 0;
+
+    function pointerLeave() {
+        clearTimeout(touchLeave);
+        if (!pointerIn || state.buttons.size || state.status !== "active") return;
+        pointerIn = false;
+        sendJson({t: "pointer_leave"});
+    }
+
     function sendMove(p) {
+        clearTimeout(touchLeave);
+        pointerIn = true;
         const m = new Uint8Array(5);
         const v = new DataView(m.buffer);
         m[0] = BIN.MouseMove;
@@ -1426,9 +1444,19 @@
         sendBin(concat(new Uint8Array([BIN.Key, down ? 1 : 0, bytes.length]), bytes));
     }
 
+    const TEXT_CHUNK = 1024; // characters of one Text message
+    const TEXT_TOTAL = 16384; // characters of a whole text (more would type for minutes)
+
     function sendText(text) {
-        if (!text) return;
-        sendBin(concat(new Uint8Array([BIN.Text]), new TextEncoder().encode(text)));
+        // In pieces: the host types 4096 characters of a message at most (Array.from: never in the middle of an emoji)
+        const chars = Array.from(text || "");
+        const total = Math.min(chars.length, TEXT_TOTAL);
+        if (chars.length > TEXT_TOTAL) toast(t("textCut"), 6000);
+        for (let i = 0, end = 0; i < total; i = end) {
+            end = Math.min(i + TEXT_CHUNK, total);
+            if (end < total && chars[end - 1] === "\r" && chars[end] === "\n") end--; // "\r\n" cut in two = two Enters
+            sendBin(concat(new Uint8Array([BIN.Text]), new TextEncoder().encode(chars.slice(i, end).join(""))));
+        }
     }
 
     function releaseAll() {
@@ -1471,12 +1499,19 @@
     });
 
     canvas.addEventListener("pointerup", (e) => {
-        if (e.pointerType === "touch") {onTouchUp(e); return;}
+        if (e.pointerType === "touch") {
+            onTouchUp(e);
+            clearTimeout(touchLeave);
+            if (!trackpad() && touches.size === 0) touchLeave = setTimeout(pointerLeave, TOUCH_LEAVE);
+            return;
+        }
         if (!canControl()) return;
         e.preventDefault();
         const b = mapButton(e.button);
         if (b >= 0) sendButton(b, false);
     });
+
+    canvas.addEventListener("pointerleave", (e) => {if (e.pointerType !== "touch") pointerLeave();});
 
     canvas.addEventListener("pointercancel", (e) => {
         if (e.pointerType === "touch") {
@@ -1876,7 +1911,7 @@
         sendKey(e.code, false);
     });
 
-    window.addEventListener("blur", releaseAll);
+    window.addEventListener("blur", () => {releaseAll(); pointerLeave();});
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) releaseAll();
         syncPause();
@@ -1887,6 +1922,7 @@
         const paused = document.hidden || state.activeTab !== "screen";
         if (paused === state.paused) return;
         state.paused = paused;
+        if (paused) pointerLeave();
         sendJson({t: "pause", paused: paused});
     }
 

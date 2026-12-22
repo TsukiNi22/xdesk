@@ -59,6 +59,7 @@ set(SRC
 
     ## Host (sub-part: host)
     xdesk/host/Host.cpp
+    xdesk/host/PointerTrack.cpp
     xdesk/host/FlowControl.cpp
     xdesk/host/LanePolicy.cpp
     xdesk/host/Lanes.cpp
@@ -70,12 +71,14 @@ set(SRC
 
     ## User interface (sub-part: ui)
     xdesk/ui/tty/Ansi.cpp
+    xdesk/ui/TooltipGuard.cpp
 )
 # Linux only, like SRC_LINUX of the project (never wrapped in an #ifdef)
 if(UNIX AND NOT APPLE)
     list(APPEND SRC
         ## Platform (sub-part: platform)
         xdesk/platform/XkbLayout.cpp
+        xdesk/platform/KeyPlan.cpp
     )
 endif()
 add_executable(${TARGET} ${SRC} ${SRC_PROJECT})

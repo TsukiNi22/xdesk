@@ -20,21 +20,22 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xdesk/ui/gui/TooltipGuard.hpp"
 #include "xdesk/ui/gui/Theme.hpp"
 #include <QStyledItemDelegate>
+#include <QAbstractButton>
 #include <QTemporaryDir>
 #include <QFontDatabase>
 #include <QStyleFactory>
 #include <QPainterPath>
 #include <QButtonGroup>
 #include <QHBoxLayout>
-#include <QAbstractButton>
 #include <QToolButton>
-#include <QKeyEvent>
-#include <QToolBar>
-#include <algorithm>
 #include <QStyleHints>
 #include <functional>
+#include <QKeyEvent>
+#include <algorithm>
+#include <QToolBar>
 #include <QPainter>
 #include <QPalette>
 #include <QFile>
@@ -389,6 +390,7 @@ void xdesk::ui::gui::Theme::keyboard(QApplication& app)
     if (filter) return;
     filter = new KeyboardNavigation(&app);
     app.installEventFilter(filter);
+    app.installEventFilter(new TooltipGuard(&app));
 }
 
 void xdesk::ui::gui::Theme::apply(QApplication& app, const QString& setting)

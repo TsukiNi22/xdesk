@@ -26,6 +26,7 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>  // _hot, _cold, _nodiscard
+    #include <QStringList>      // QStringList
     #include <QByteArray>       // QByteArray
     #include <QString>          // QString
     #include <cstdint>          // std::uint8_t, std::uint16_t, std::uint32_t, std::int16_t
@@ -96,6 +97,13 @@ enum class ClientKind: std::uint8_t {
 /* kind */
 _cold _nodiscard QString client_kind_name(const ClientKind kind); // "gui" | "tty" | "web" | "apk"
 _cold _nodiscard ClientKind client_kind_from(const QString& name); // unknown -> Web (the most restricted)
+
+/* text */
+inline constexpr qsizetype TEXT_CHUNK = 1024; // utf-16 units of one Text message sent by a client (a long text: several)
+inline constexpr qsizetype TEXT_TOTAL = 16384; // utf-16 units of a whole text typed at once (more: cut, it would type for minutes)
+inline constexpr qsizetype TEXT_MAX = 4096; // utf-16 units of one Text message the host types (the rest ignored)
+_hot _nodiscard QStringList split_text(const QString& text, const qsizetype max = TEXT_CHUNK); // pieces of max units at most, never in a surrogate pair nor a "\r\n"
+_hot _nodiscard QString cut_text(const QString& text, const qsizetype max = TEXT_MAX); // the first max units, never half a surrogate pair or "\r\n"
 
 //----------------------------------------------------------------//
 /* CLASS */

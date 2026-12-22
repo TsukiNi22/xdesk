@@ -61,3 +61,36 @@ TEST(Protocol, ClientKindNames)
     EXPECT_EQ(xdesk::net::client_kind_from("tty"), xdesk::net::ClientKind::Tty);
     EXPECT_EQ(xdesk::net::client_kind_from("anything"), xdesk::net::ClientKind::Web); // the most restricted
 }
+
+TEST(Protocol, ALongTextIsSplitWithoutLoss)
+{
+    const QString text = QString::fromUtf8("Été, espace ; 😀 fin. ").repeated(500);
+    const QStringList pieces = xdesk::net::split_text(text);
+
+    EXPECT_GT(pieces.size(), 1);
+    EXPECT_EQ(pieces.join(""), text);
+    for (const QString& piece: pieces) {
+        EXPECT_LE(piece.size(), xdesk::net::TEXT_CHUNK);
+        EXPECT_EQ(QString::fromUtf8(piece.toUtf8()), piece); // no half emoji
+    }
+    EXPECT_TRUE(xdesk::net::split_text("").isEmpty());
+}
+
+TEST(Protocol, ACutNeverSplitsAWindowsLineEnd)
+{
+    const QString text = QString("a line\r\n").repeated(400); // 8 units a line: the cut of 1024 falls elsewhere with 7
+    const QStringList pieces = xdesk::net::split_text(text, 7);
+
+    EXPECT_EQ(pieces.join(""), text);
+    for (const QString& piece: pieces)
+        EXPECT_FALSE(piece.endsWith('\r'));
+    EXPECT_EQ(xdesk::net::cut_text("ab\r\ncd", 3), "ab");
+}
+
+TEST(Protocol, ACutNeverLeavesHalfAnEmoji)
+{
+    const QString text = QString::fromUtf8("ab😀");
+
+    EXPECT_EQ(xdesk::net::cut_text(text, 3), "ab");
+    EXPECT_EQ(xdesk::net::cut_text(text, 4), text);
+}

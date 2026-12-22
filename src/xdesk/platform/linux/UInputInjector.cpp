@@ -34,6 +34,7 @@ File Description:
 /* DEFINE */
 
 #define ABS_RANGE 32767 // absolute axis range (mapped by the compositor on the whole screen)
+#define TAP_INTERVAL_MS 5 // one character per slot (~200 per second): the evdev buffer of a reader holds 64 events
 
 //----------------------------------------------------------------//
 /* TOOLS */
@@ -129,6 +130,9 @@ bool xdesk::platform::UInputInjector::start(const QSize& screen)
         return false;
     }
     (void)this->_layout.load(); // not loaded: the text is typed through the US layout
+    this->_paceTimer.setTimerType(Qt::PreciseTimer);
+    this->_paceTimer.setInterval(TAP_INTERVAL_MS);
+    QObject::connect(&this->_paceTimer, &QTimer::timeout, [this]() {this->pace_();});
     return true;
 }
 
@@ -158,6 +162,8 @@ void xdesk::platform::UInputInjector::mouseMove(const int x, const int y)
     const long long ax = static_cast<long long>(std::clamp(x, 0, w)) * ABS_RANGE / w;
     const long long ay = static_cast<long long>(std::clamp(y, 0, h)) * ABS_RANGE / h;
 
+    this->_x = x;
+    this->_y = y;
     this->emit_(this->_pointer, EV_ABS, ABS_X, static_cast<int>(ax));
     this->emit_(this->_pointer, EV_ABS, ABS_Y, static_cast<int>(ay));
     this->sync_(this->_pointer);
@@ -175,6 +181,13 @@ void xdesk::platform::UInputInjector::mouseButton(const net::MouseButton button,
         case net::MouseButton::Forward: code = BTN_EXTRA;  break;
         default: return;
     }
+    // After the text typed before it (a click moves the focus: the end of the text would go elsewhere)
+    if (!this->_pacer.isEmpty()) {this->_pacer.push(KeyTap{{code, down, this->_x, this->_y}}); return;}
+    this->button_(code, down);
+}
+
+void xdesk::platform::UInputInjector::button_(const int code, const bool down)
+{
     if (down) this->_buttons.insert(code);
     else this->_buttons.remove(code);
     this->emit_(this->_pointer, EV_KEY, code, down ? 1 : 0);
@@ -216,77 +229,36 @@ void xdesk::platform::UInputInjector::key(const QString& code, const bool down)
     const std::optional<KeyInfo> info = key_info(code);
 
     if (!info || info->evdev <= 0) return;
+    if (!this->_pacer.isEmpty()) {this->_pacer.push(KeyTap{{info->evdev, down}}); return;} // after the text typed before it
     this->keyEvdev_(info->evdev, down);
 }
 
-void xdesk::platform::UInputInjector::tap_(const LayoutKey& key)
+void xdesk::platform::UInputInjector::write_(const KeyTap& tap)
 {
-    if (key.shift) this->keyEvdev_(KEY_LEFTSHIFT, true);
-    if (key.altgr) this->keyEvdev_(KEY_RIGHTALT, true);
-    this->keyEvdev_(key.evdev, true);
-    this->keyEvdev_(key.evdev, false);
-    if (key.altgr) this->keyEvdev_(KEY_RIGHTALT, false);
-    if (key.shift) this->keyEvdev_(KEY_LEFTSHIFT, false);
+    for (const KeyStep& step: tap) {
+        if (step.x < 0) {this->keyEvdev_(step.evdev, step.down); continue;}
+        this->mouseMove(step.x, step.y);
+        this->button_(step.evdev, step.down);
+    }
 }
 
-bool xdesk::platform::UInputInjector::typeUnicode_(const uint ucs)
+void xdesk::platform::UInputInjector::pace_(void)
 {
-    const QString hex = QString::number(ucs, 16);
-
-    for (const QChar digit: hex)
-        if (!this->_layout.find(digit.unicode())) return false;
-    this->keyEvdev_(KEY_LEFTCTRL, true);
-    this->keyEvdev_(KEY_LEFTSHIFT, true);
-    this->keyEvdev_(KEY_U, true);
-    this->keyEvdev_(KEY_U, false);
-    this->keyEvdev_(KEY_LEFTSHIFT, false);
-    this->keyEvdev_(KEY_LEFTCTRL, false);
-    for (const QChar digit: hex)
-        this->tap_(*this->_layout.find(digit.unicode()));
-    this->keyEvdev_(KEY_SPACE, true);
-    this->keyEvdev_(KEY_SPACE, false);
-    return true;
+    this->write_(this->_pacer.next());
+    if (this->_pacer.isEmpty()) this->_paceTimer.stop();
 }
 
 void xdesk::platform::UInputInjector::text(const QString& text)
 {
-    // Dead keys of xkb for the combining marks (a decomposed character: the dead key, then its base letter)
-    static const QHash<uint, uint> DEAD = {{0x300, 0xfe50}, {0x301, 0xfe51}, {0x302, 0xfe52}, {0x303, 0xfe53}, {0x308, 0xfe57}, {0x30A, 0xfe58}, {0x327, 0xfe5b}};
-
-    // The layout of the host: each character with the key that types it there (an "a" is KEY_Q on azerty)
-    if (this->_layout.isLoaded()) {
-        for (const uint ucs: text.toUcs4()) {
-            const std::optional<LayoutKey> key = this->_layout.find(ucs);
-            if (ucs == '\n' || ucs == '\r') {this->keyEvdev_(KEY_ENTER, true); this->keyEvdev_(KEY_ENTER, false); continue;}
-            if (ucs == '\t') {this->keyEvdev_(KEY_TAB, true); this->keyEvdev_(KEY_TAB, false); continue;}
-            if (key) {this->tap_(*key); continue;}
-            const QString parts = QString::fromUcs4(reinterpret_cast<const char32_t*>(&ucs), 1).normalized(QString::NormalizationForm_D);
-            const QList<uint> split = parts.toUcs4();
-            if (split.size() == 2 && DEAD.contains(split[1]) && this->_layout.dead(DEAD.value(split[1])) && this->_layout.find(split[0])) {
-                this->tap_(*this->_layout.dead(DEAD.value(split[1])));
-                this->tap_(*this->_layout.find(split[0]));
-                continue;
-            }
-            (void)this->typeUnicode_(ucs); // no key at all: the unicode input of gtk / ibus
-        }
-        return;
-    }
-
-    // uinput only knows physical keys: ascii through the US layout (layout of the session unknown)
-    for (const QChar c: text) {
-        const std::optional<TextKey> textKey = text_key(c);
-        if (!textKey) continue;
-        const std::optional<KeyInfo> info = key_info(textKey->code);
-        if (!info) continue;
-        if (textKey->shift) this->keyEvdev_(KEY_LEFTSHIFT, true);
-        this->keyEvdev_(info->evdev, true);
-        this->keyEvdev_(info->evdev, false);
-        if (textKey->shift) this->keyEvdev_(KEY_LEFTSHIFT, false);
-    }
+    // Paced: a whole text written at once overflows the evdev buffer of the compositor, which then drops the rest
+    this->_pacer.push(this->_layout.isLoaded() ? plan_text(this->_layout, text) : plan_text_us(text));
+    if (!this->_pacer.isEmpty() && !this->_paceTimer.isActive()) this->_paceTimer.start();
 }
 
 void xdesk::platform::UInputInjector::releaseAll(void)
 {
+    this->_pacer.clear(); // the text not typed yet is dropped with the keys
+    this->_paceTimer.stop();
     for (const int keyCode: this->_keys)
         this->emit_(this->_keyboard, EV_KEY, keyCode, 0);
     if (!this->_keys.isEmpty()) this->sync_(this->_keyboard);

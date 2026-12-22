@@ -37,17 +37,18 @@ File Description:
     #include "../net/Exposure.hpp"                      // xdesk::net::Exposure
     #include "../core/Config.hpp"                       // xdesk::core::Config
     #include "../net/Server.hpp"                        // xdesk::net::Server
+    #include "PointerTrack.hpp"                         // xdesk::host::PointerTrack
     #include "UdpServer.hpp"                            // xdesk::host::UdpServer
     #include "Session.hpp"                              // xdesk::host::Session, Permissions
     #include "Stream.hpp"                               // xdesk::host::Stream
     #include "Lanes.hpp"                                // xdesk::host::Lanes
     #include <QSslConfiguration>                        // QSslConfiguration
     #include <QStringList>                              // QStringList
-    #include <QTimer>                                   // QTimer
     #include <QJsonObject>                              // QJsonObject
     #include <QThread>                                  // QThread
     #include <QObject>                                  // QObject
     #include <QString>                                  // QString
+    #include <QTimer>                                   // QTimer
     #include <memory>                                   // std::unique_ptr
     #include <QHash>                                    // QHash
     #include <QList>                                    // QList
@@ -106,6 +107,8 @@ class Host: public QObject {
         QHash<QString, QString> _pendingProof; // session id -> server proof (hex) sent in the welcome
         QHash<QString, bool> _remember; // session id -> the client asked to be remembered
         QSet<QString> _udpViewers; // web sessions that can take the udp video (android app)
+        PointerTrack _pointer; // whose mouse is over the screen
+        QPoint _cursorAt = {-1, -1}; // cursor of the capture (-1 = unknown)
         qint64 _lastMoveLog = 0; // throttle of the mouse moves in the activity feed
         bool _panelFocused = false; // the local panel has the focus: remote input paused
         QString _focusRequest = ""; // session asking its control back while the panel keeps the focus ("" = none)
@@ -132,6 +135,7 @@ class Host: public QObject {
         void terminalInput_(Terminal& terminal, const QByteArray& data);
         void updateMarker_(void);
         void openInjector_(void); // input backend for the captured screen (logs once why it fails)
+        _cold void parkPointer_(const QString& session); // the viewer left the screen: nothing stays hovered (tooltips)
         void requestFocus_(Session* session); // "focus_request" of a viewer: granted after the delay of the settings (focusRequestDelay)
         void grantFocus_(void); // the delay of the request is over
         void endFocus_(const QString& why); // pending request and override dropped (logged with why, "" = silent)

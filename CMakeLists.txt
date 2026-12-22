@@ -180,6 +180,7 @@ set(SRC_SHARED
     ## Interface (sub-part: ui)
     src/xdesk/ui/Ui.cpp
     src/xdesk/ui/gui/Theme.cpp
+    src/xdesk/ui/gui/TooltipGuard.cpp
     src/xdesk/ui/gui/HostWindow.cpp
     src/xdesk/ui/gui/ViewerWindow.cpp
     src/xdesk/ui/gui/TerminalWidget.cpp
@@ -200,6 +201,7 @@ set(SRC_UNIX
 set(SRC_LINUX
     src/xdesk/platform/linux/UInputInjector.cpp
     src/xdesk/platform/linux/XkbLayout.cpp
+    src/xdesk/platform/linux/KeyPlan.cpp
 )
 set(SRC_DBUS
     src/xdesk/platform/linux/PortalCapture.cpp

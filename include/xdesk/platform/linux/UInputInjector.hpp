@@ -28,7 +28,9 @@ File Description:
     #include <utils/utils.hpp>              // _hot, _cold, _nodiscard
     #include "../IInputInjector.hpp"        // xdesk::platform::IInputInjector
     #include "XkbLayout.hpp"                // xdesk::platform::XkbLayout, LayoutKey
+    #include "KeyPlan.hpp"                  // xdesk::platform::KeyPacer, KeyTap
     #include <QString>                      // QString
+    #include <QTimer>                       // QTimer
     #include <QSize>                        // QSize
     #include <QSet>                         // QSet
 
@@ -43,17 +45,22 @@ class UInputInjector final: public IInputInjector {
         QSize _screen; // captured size (coordinates space)
         QSet<int> _keys; // evdev keys down
         QSet<int> _buttons; // BTN_* down
+        int _x = 0; // last position asked
+        int _y = 0;
         int _wheelY = 0; // hi-res remainder (120 = one notch)
         int _wheelX = 0;
         QString _error = "";
         XkbLayout _layout; // keys of the layout of the session (text typed as on the host keyboard)
+        KeyPacer _pacer; // taps of a text not written yet (the keys sent meanwhile wait behind them)
+        QTimer _paceTimer; // one tap per slot while the pacer is not empty
 
         // ---------- Pre-Function -------- //
         _hot void emit_(const int fd, const int type, const int code, const int value);
         _hot void sync_(const int fd);
         _hot void keyEvdev_(const int evdev, const bool down);
-        _hot void tap_(const LayoutKey& key); // press + release with its shift / altgr
-        _hot bool typeUnicode_(const uint ucs); // ctrl + shift + u, the hex code, space (gtk / ibus), false = not possible
+        _hot void button_(const int code, const bool down); // BTN_*
+        _hot void write_(const KeyTap& tap); // its events, each with its SYN_REPORT
+        _hot void pace_(void); // one tap of the pacer, the timer stopped once it is empty
 
     public:
         // ---------- Pre-Function -------- //

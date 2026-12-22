@@ -145,23 +145,34 @@ void xdesk::platform::XTestInjector::key(const QString& code, const bool down)
 
 void xdesk::platform::XTestInjector::text(const QString& text)
 {
+    const QList<uint> chars = text.toUcs4();
+    const KeyCode altgr = this->_display ? XKeysymToKeycode(DISPLAY, 0xfe03) : 0; // ISO_Level3_Shift
+
     if (!this->_display) return;
-    for (const uint ucs: text.toUcs4()) {
+    for (qsizetype i = 0; i < chars.size(); ++i) {
+        const uint ucs = chars[i];
         const KeySym keysym = (ucs < 0x100) ? static_cast<KeySym>(ucs) : static_cast<KeySym>(0x01000000 | ucs);
         const KeyCode keycode = XKeysymToKeycode(DISPLAY, keysym);
-        bool shift = false;
+        int level = -1;
 
-        if (ucs == '\n' || ucs == '\r') {
-            this->keycode_(28 + KEYCODE_OFFSET, true);
-            this->keycode_(28 + KEYCODE_OFFSET, false);
+        if (ucs == '\r' && i + 1 < chars.size() && chars[i + 1] == '\n') continue; // "\r\n": one Enter
+        if (ucs == '\n' || ucs == '\r' || ucs == '\t') {
+            const int evdev = ucs == '\t' ? 15 : 28; // KEY_TAB / KEY_ENTER
+            this->keycode_(evdev + KEYCODE_OFFSET, true);
+            this->keycode_(evdev + KEYCODE_OFFSET, false);
             continue;
         }
         if (keycode == 0) continue; // not on the current layout
-        shift = XkbKeycodeToKeysym(DISPLAY, keycode, 0, 0) != keysym && XkbKeycodeToKeysym(DISPLAY, keycode, 0, 1) == keysym;
-        if (shift) this->keycode_(42 + KEYCODE_OFFSET, true);
+        // Level of the keysym on its key: 0 plain, 1 shift, 2 altgr, 3 altgr + shift (altgr needs its key on the layout)
+        for (int l = 0; l < 4 && level < 0; ++l)
+            if (XkbKeycodeToKeysym(DISPLAY, keycode, 0, static_cast<unsigned int>(l)) == keysym && (l < 2 || altgr != 0)) level = l;
+        if (level < 0) level = 0;
+        if (level & 1) this->keycode_(42 + KEYCODE_OFFSET, true);
+        if (level >= 2) this->keycode_(altgr, true);
         this->keycode_(keycode, true);
         this->keycode_(keycode, false);
-        if (shift) this->keycode_(42 + KEYCODE_OFFSET, false);
+        if (level >= 2) this->keycode_(altgr, false);
+        if (level & 1) this->keycode_(42 + KEYCODE_OFFSET, false);
     }
     XFlush(DISPLAY);
 }

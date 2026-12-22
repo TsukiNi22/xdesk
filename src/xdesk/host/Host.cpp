@@ -21,8 +21,8 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "xdesk/security/Crypto.hpp"
 #include "xdesk/platform/AvCodec.hpp"
+#include "xdesk/security/Crypto.hpp"
 #include "xdesk/host/Compress.hpp"
 #include "xdesk/platform/H264.hpp"
 #include "xdesk/host/Host.hpp"
@@ -34,9 +34,9 @@ File Description:
 #include <QEventLoop>
 #include <QClipboard>
 #include <QHostInfo>
-#include <QBuffer>
 #include <QDateTime>
 #include <algorithm>
+#include <QBuffer>
 #include <QFile>
 #include <QDir>
 
@@ -271,6 +271,7 @@ void xdesk::host::Host::startStream_(void)
         if (this->_udp.describe(id).isEmpty()) this->_lanes.pressure(id, pressure);
     });
     QObject::connect(this->_stream, &Stream::cursor, this, [this](const QPoint& position) {
+        this->_cursorAt = position;
         for (Session* s: this->_sessions) {
             const double scale = this->_scales.value(s->id(), 1.0);
             net::ByteWriter w(net::Binary::Cursor, 8);
@@ -561,9 +562,15 @@ void xdesk::host::Host::onControl_(Session* session, const QJsonObject& message)
         this->_scales[session->id()] = scale;
         if (this->_stream)
             QMetaObject::invokeMethod(this->_stream, "setQuality", Qt::QueuedConnection, Q_ARG(QString, session->id()), Q_ARG(int, quality), Q_ARG(double, scale), Q_ARG(int, fps));
+    } else if (type == "pointer_leave") {
+        if (perms.control && session->mode() == "control" && !this->_panelFocused) this->parkPointer_(session->id());
     } else if (type == "mode") {
         const QString mode = message.value("mode").toString() == "control" && perms.control ? "control" : "view";
-        if (mode != "control" && session->mode() == "control" && this->_injector) this->_injector->releaseAll();
+        if (mode != "control" && session->mode() == "control" && this->_injector) {
+            this->_injector->releaseAll();
+            this->_pointer.released();
+            if (!this->_panelFocused) this->parkPointer_(session->id());
+        }
         session->setMode(mode);
         this->_log.info("session", session->id(), "Mode " + mode);
         // Input rights given since the capture started (uinput rule): tried again, the viewer shows whether its clicks work (loading while the capture starts)
@@ -667,6 +674,7 @@ void xdesk::host::Host::onInput_(Session* session, const QByteArray& message)
             const qint64 now = QDateTime::currentMSecsSinceEpoch();
             if (!r.ok()) return;
             this->_injector->mouseMove(x, y);
+            this->_pointer.moved(session->id(), {x, y});
             if (now - this->_lastMoveLog > 250) {this->_lastMoveLog = now; session->setActivity("mouse " + QString::number(x) + "," + QString::number(y));}
             break;
         }
@@ -675,6 +683,7 @@ void xdesk::host::Host::onInput_(Session* session, const QByteArray& message)
             const bool down = r.u8() != 0;
             if (!r.ok() || button > 4) return;
             this->_injector->mouseButton(static_cast<net::MouseButton>(button), down);
+            this->_pointer.button(button, down);
             session->setActivity(mouse_button_name(button) + (down ? " press" : " release"));
             if (down) this->_log.info("input", session->id(), "Click " + mouse_button_name(button));
             break;
@@ -697,7 +706,7 @@ void xdesk::host::Host::onInput_(Session* session, const QByteArray& message)
             break;
         }
         case net::Binary::Text: {
-            const QString text = QString::fromUtf8(r.rest()).left(4096);
+            const QString text = net::cut_text(QString::fromUtf8(r.rest()));
             this->_injector->text(text);
             session->setActivity("text \"" + text.left(40) + "\"");
             this->_log.info("input", session->id(), "Text typed (" + QString::number(text.size()) + " chars)", {{"text", text}});
@@ -812,7 +821,11 @@ void xdesk::host::Host::onClosed_(Session* session)
     const QString id = session->id();
 
     if (this->_stream) QMetaObject::invokeMethod(this->_stream, "removeClient", Qt::QueuedConnection, Q_ARG(QString, id));
-    if (session->mode() == "control" && this->_injector) this->_injector->releaseAll();
+    if (session->mode() == "control" && this->_injector) {
+        this->_injector->releaseAll();
+        this->_pointer.released();
+        if (!this->_panelFocused && this->_pointer.isAt(this->_cursorAt)) this->parkPointer_(id); // never the mouse of the person at the computer
+    }
     this->closeTerminals_(id);
     this->_udp.remove(id);
     this->_lanes.remove(id);
@@ -1182,6 +1195,14 @@ void xdesk::host::Host::openInjector_(void)
     if (this->_injector) {this->_inputError = ""; return;}
     if (error != this->_inputError) this->_log.warn("server", "", "Remote control unavailable: " + error);
     this->_inputError = error;
+}
+
+void xdesk::host::Host::parkPointer_(const QString& session)
+{
+    const QPoint at = PointerTrack::parking(this->_screen);
+
+    if (!this->_injector || !this->_screen.isValid() || !this->_pointer.leave(session)) return;
+    this->_injector->mouseMove(at.x(), at.y());
 }
 
 void xdesk::host::Host::sendInputState_(Session* session) const

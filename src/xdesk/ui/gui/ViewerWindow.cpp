@@ -32,19 +32,19 @@ File Description:
 #include <QVBoxLayout>
 #include <QFormLayout>
 #include <QWheelEvent>
+#include <QScrollArea>
+#include <QToolButton>
 #include <QStatusBar>
+#include <QScrollBar>
 #include <algorithm>
 #include <QKeyEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QCursor>
 #include <QPixmap>
-#include <QPointer>
 #include <QThread>
-#include <QScrollArea>
-#include <cmath>
-#include <QScrollBar>
-#include <QToolButton>
 #include <QAction>
+#include <cmath>
 #include <QMenu>
 #include <QFile>
 #include <QDir>
@@ -130,6 +130,7 @@ void xdesk::ui::gui::ScreenView::enterEvent(QEnterEvent* event)
 void xdesk::ui::gui::ScreenView::leaveEvent(QEvent* event)
 {
     this->_hover = false;
+    if (this->_control) this->_client.pointerLeave();
     this->update();
     QWidget::leaveEvent(event);
 }
@@ -294,6 +295,7 @@ void xdesk::ui::gui::ScreenView::focusOutEvent(QFocusEvent* event)
     for (const QString& code: this->_pressed)
         this->_client.key(code, false);
     this->_pressed.clear();
+    if (this->_control && !this->isActiveWindow()) this->_client.pointerLeave(); // another window used here: nothing hovered there
     QWidget::focusOutEvent(event);
 }
 
