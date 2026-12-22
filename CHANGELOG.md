@@ -20,6 +20,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v1.9.3 - 2026-12-22
+### Changed
+- A text sent to the computer is typed at about 200 characters per second on Linux (`uinput`), 16384 characters at most (the viewer says when it is cut)
+### Added
+- Protocol: `pointer_leave` (the mouse left the view of a viewer)
+- Unit tests: texts typed whole (spaces, punctuation, accents, long texts), split of the long texts, parked pointer, tooltips
+### Fixed
+- Text typed on Linux (`uinput`): a sentence was written to the virtual keyboard in one burst, more than the 64 events the kernel keeps for a reader, so its end could be lost; it is now typed at a steady pace, the keys and the clicks sent meanwhile wait behind it
+- Text longer than 4096 characters: the end was dropped without a word; it is now sent in pieces, never cut inside an emoji
+- Text with Windows line ends: one Enter per line instead of two (Linux), a long text is never split between the two characters of a line end
+- Text typed with XTest: the characters needing AltGr (`@`, `#`, `{` on azerty) and the tab
+- Tooltips of the remote computer staying open: the host parks its pointer once the mouse leaves the view, the viewer loses the focus or closes, or 5 s after the last finger in direct touch
+- Tooltips of the xdesk windows: closed when the pointer leaves, on a focus change, a window moved, resized or hidden, and after 8 s
+
 ## v1.9.2 - 2026-11-22
 ### Fixed
 - Zoom: the part of the screen sent to a zoomed viewer was computed on the box of the canvas element instead of the frame drawn letterboxed in it, so the host sent the tiles of another area (old pixels where the viewer looked): the view is the part of the drawn frame seen through the viewport, the resolution asked follows the drawn frame too

@@ -49,7 +49,7 @@ cmake --build build --parallel $(nproc)
 (cd build && QT_QPA_PLATFORM=offscreen ctest --output-on-failure)
 ```
 
-Un fichier de test par module dans `tests/xdesk/` : crypto (HMAC RFC 4231, Argon2id, liaison du transcript), codes d'appairage, registre, lecture / écriture du protocole, encodeur d'images (tuiles, défilement, H.264), ligne de commande.
+Un fichier de test par module dans `tests/xdesk/` : crypto (HMAC RFC 4231, Argon2id, liaison du transcript), codes d'appairage, registre, lecture / écriture du protocole, encodeur d'images (tuiles, défilement, H.264), ligne de commande, textes tapés (plan des touches, rythme, découpe), pointeur garé, infobulles.
 
 ## Ce site {#docs}
 
@@ -63,12 +63,10 @@ Les pages sont écrites dans `docs/` et publiées par `Docs - Pages (CD)` ; les 
 
 | Workflow | Fait |
 |---|---|
-| `Dispatch (CI/CD)` | à chaque push de `main` ou d'un tag `v*` (pas pour `*.md` / `*.txt` / `docs/` seuls) : décide de ce qui tourne |
+| `Dispatch (CI/CD)` | à chaque push de `main` ou d'un tag `v*` (pas pour `*.md` / `*.txt` / `docs/` seuls ; `CMakeLists.txt` et `cmake/` la lancent) : décide de ce qui tourne |
 | `Unit Tests (CI)` | tests Linux et Windows (sous `wine`), toujours en premier |
 | `Build (CI)` | vérification du build quand aucun paquet n'est construit |
 | `Build - Packages (CI/CD)` | paquets Linux et `mingw64-`, signés et publiés sur `gh-pages` |
 | `Release - GitHub (CD)` | la release GitHub d'un tag, depuis sa section du `CHANGELOG.md` |
 | `Docs - Pages (CD)` | copie `docs/` sur `gh-pages` |
 
-> [!NOTE]
-> Un push qui ne modifie que des fichiers `*.txt` (un `CMakeLists.txt`) ne lance pas la CI : lancer `Unit Tests (CI)` à la main.

@@ -47,6 +47,7 @@ Un seul port TLS 1.3 (`47800` par défaut) sert le HTTPS (`/`, `/api/info`, `/ap
 | `view` | C → S | x y w h : la partie de l'écran affichée (parts de celui-ci, zoom / 1:1 défilé) : seules ses tuiles sont envoyées |
 | `cursor` (et `welcome.cursor`) | S → C | embedded : l'hôte dessine son curseur dans les images (sinon le viewer le dessine, forme venant de `CursorShape`) |
 | `clip_sync / clip_get` | C → S | on (chaque copie faite sur l'hôte est envoyée en `clip`) / le texte du presse-papiers de l'hôte une fois |
+| `pointer_leave` | C → S | la souris a quitté la vue : l'hôte range son pointeur sur le bord droit (aucune infobulle laissée ouverte), jamais pendant un glisser ni si un autre viewer l'a déplacé |
 | `focus_request` | C → S | contrôle mis en pause par le panneau de l'hôte : rendu après 1 min sauf refus |
 | `input` | S → C | state (loading, ready, paused, none), error, wait, asked |
 
