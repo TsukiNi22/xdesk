@@ -59,7 +59,7 @@ The gestures are those of Chrome Remote Desktop:
 | pinch | zoom |
 | three fingers swipe up / down | keyboard / special keys |
 
-Direct touch mode: tap = click there, slide = drag, hold until the gray circle then lift = right click. The bar of special keys gives Esc, Tab, sticky Ctrl / Alt / Shift, Win, arrows, F1-F12, Ctrl+Alt+Del and Paste, with a **text line** above it: type in it, **Send** types the text as it is (nothing added), Send with an empty line sends Enter, and the erase key next to it sends Backspace (held: repeats).
+Direct touch mode: tap = click there, slide = drag, hold until the gray circle then lift = right click. The bar of special keys gives Esc, Tab, sticky Ctrl / Alt / Shift, Win, arrows, F1-F12, Ctrl+Alt+Del and Paste, with a **text line** above it: type in it, **Send** types the text as it is (nothing added), Send with an empty line sends Enter, and the erase key next to it sends Backspace (held: repeats). A long text is typed whole, at about 200 characters per second on a Linux PC under `uinput`, 16384 characters at most (the viewer says when it is cut).
 
 **Clipboard** (when the host gives the right, setting `allowClipboard`): automatic both ways by default (menu: *Auto clipboard*), a copy on the computer lands in the clipboard of the phone / browser, a copy here lands on the computer (when the page gets the focus back, or at Ctrl+V on the screen); *Copy from PC* and *Send clipboard* force one way. The Qt viewer has the same in its *Clipboard* button, the terminal client receives the copies of the host through OSC 52.
 

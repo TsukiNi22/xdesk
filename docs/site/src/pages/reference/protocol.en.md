@@ -47,6 +47,7 @@ One TLS 1.3 port (`47800` by default) serves HTTPS (`/`, `/api/info`, `/app/xdes
 | `view` | C → S | x y w h: the part of the screen shown (shares of it, zoom / 1:1 scrolled): only its tiles are sent |
 | `cursor` (and `welcome.cursor`) | S → C | embedded: the host draws its cursor in the frames (else the viewer draws it, shape from `CursorShape`) |
 | `clip_sync / clip_get` | C → S | on (every copy made on the host is sent as a `clip`) / the text of the host clipboard once |
+| `pointer_leave` | C → S | the mouse left the view: the host parks its pointer on the right edge (no tooltip left open), never during a drag nor when another viewer moved it |
 | `focus_request` | C → S | control paused by the host panel: given back after 1 min unless refused |
 | `input` | S → C | state (loading, ready, paused, none), error, wait, asked |
 

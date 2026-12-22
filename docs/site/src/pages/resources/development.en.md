@@ -49,7 +49,7 @@ cmake --build build --parallel $(nproc)
 (cd build && QT_QPA_PLATFORM=offscreen ctest --output-on-failure)
 ```
 
-One test file per module in `tests/xdesk/`: crypto (RFC 4231 HMAC, Argon2id, transcript binding), pairing codes, registry, protocol reader / writer, frame encoder (tiles, scroll, H.264), command line.
+One test file per module in `tests/xdesk/`: crypto (RFC 4231 HMAC, Argon2id, transcript binding), pairing codes, registry, protocol reader / writer, frame encoder (tiles, scroll, H.264), command line, texts typed (key plan, pacing, split), parked pointer, tooltips.
 
 ## This site {#docs}
 
@@ -63,12 +63,10 @@ The pages are written in `docs/` and published by `Docs - Pages (CD)`; the comma
 
 | Workflow | Does |
 |---|---|
-| `Dispatch (CI/CD)` | on every push of `main` or a tag `v*` (not `*.md` / `*.txt` / `docs/` only): decides what runs |
+| `Dispatch (CI/CD)` | on every push of `main` or a tag `v*` (not `*.md` / `*.txt` / `docs/` only; `CMakeLists.txt` and `cmake/` run it): decides what runs |
 | `Unit Tests (CI)` | Linux and Windows (under `wine`) tests, always first |
 | `Build (CI)` | build check when no package is built |
 | `Build - Packages (CI/CD)` | Linux and `mingw64-` packages, signed and published on `gh-pages` |
 | `Release - GitHub (CD)` | the GitHub release of a tag, from its section of `CHANGELOG.md` |
 | `Docs - Pages (CD)` | copies `docs/` on `gh-pages` |
 
-> [!NOTE]
-> A push that only changes `*.txt` files (a `CMakeLists.txt`) does not start the CI: run `Unit Tests (CI)` by hand.
