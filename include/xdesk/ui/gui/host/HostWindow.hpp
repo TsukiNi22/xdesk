@@ -25,30 +25,30 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>                 // _cold, _nodiscard
-    #include "../../../host/Host.hpp"          // xdesk::host::Host, Session
-    #include "../TerminalWidget.hpp"           // xdesk::ui::gui::TerminalWidget
-    #include <QSystemTrayIcon>                 // QSystemTrayIcon
-    #include <QPlainTextEdit>                  // QPlainTextEdit
-    #include <QStackedWidget>                  // QStackedWidget
-    #include <QTableWidget>                    // QTableWidget
-    #include <QProgressBar>                    // QProgressBar
-    #include <QScrollArea>                     // QScrollArea
-    #include <QJsonObject>                     // QJsonObject
-    #include <QListWidget>                     // QListWidget
-    #include <QMainWindow>                     // QMainWindow
-    #include <QTreeWidget>                     // QTreeWidget
-    #include <QPushButton>                     // QPushButton
-    #include <QBoxLayout>                      // QBoxLayout
-    #include <QTabWidget>                      // QTabWidget
-    #include <QComboBox>                       // QComboBox
-    #include <QLineEdit>                       // QLineEdit
-    #include <QCheckBox>                       // QCheckBox
-    #include <QSpinBox>                        // QSpinBox
-    #include <QAction>                         // QAction
-    #include <QLabel>                          // QLabel
-    #include <QTimer>                          // QTimer
-    #include <QHash>                           // QHash
+    #include <utils/utils.hpp>                     // _cold, _nodiscard
+    #include "../../../host/hub/Host.hpp"          // xdesk::host::Host, Session
+    #include "../TerminalWidget.hpp"               // xdesk::ui::gui::TerminalWidget
+    #include <QSystemTrayIcon>                     // QSystemTrayIcon
+    #include <QPlainTextEdit>                      // QPlainTextEdit
+    #include <QStackedWidget>                      // QStackedWidget
+    #include <QTableWidget>                        // QTableWidget
+    #include <QProgressBar>                        // QProgressBar
+    #include <QScrollArea>                         // QScrollArea
+    #include <QJsonObject>                         // QJsonObject
+    #include <QListWidget>                         // QListWidget
+    #include <QMainWindow>                         // QMainWindow
+    #include <QTreeWidget>                         // QTreeWidget
+    #include <QPushButton>                         // QPushButton
+    #include <QBoxLayout>                          // QBoxLayout
+    #include <QTabWidget>                          // QTabWidget
+    #include <QComboBox>                           // QComboBox
+    #include <QLineEdit>                           // QLineEdit
+    #include <QCheckBox>                           // QCheckBox
+    #include <QSpinBox>                            // QSpinBox
+    #include <QAction>                             // QAction
+    #include <QLabel>                              // QLabel
+    #include <QTimer>                              // QTimer
+    #include <QHash>                               // QHash
 
 namespace xdesk::ui::gui { // namespace start
 //----------------------------------------------------------------//

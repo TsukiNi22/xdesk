@@ -157,7 +157,7 @@ set(SRC_SHARED
     src/xdesk/host/stream/LanePolicy.cpp
     src/xdesk/host/UdpServer.cpp
     src/xdesk/host/stream/Lanes.cpp
-    src/xdesk/host/Host.cpp
+    src/xdesk/host/hub/Host.cpp
     src/xdesk/host/stream/Compress.cpp
     src/xdesk/host/Bench.cpp
 
@@ -248,7 +248,7 @@ set(HDR_MOC
     ${CMAKE_SOURCE_DIR}/include/xdesk/client/Client.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/client/UdpLink.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/core/AuditLog.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/host/Host.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/host/hub/Host.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/host/Session.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/host/stream/Stream.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/host/UdpServer.hpp

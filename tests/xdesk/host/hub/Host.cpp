@@ -20,7 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/core/Config.hpp"
-#include "xdesk/host/Host.hpp"
+#include "xdesk/host/hub/Host.hpp"
 #include <QCoreApplication>
 #include <gtest/gtest.h>
 #include <QSslSocket>

@@ -32,7 +32,7 @@ File Description:
 #include "xdesk/ui/tty/ClientTui.hpp"
 #include "xdesk/ui/tty/host/HostTui.hpp"
 #include "xdesk/ui/gui/Theme.hpp"
-#include "xdesk/host/Host.hpp"
+#include "xdesk/host/hub/Host.hpp"
 #include "xdesk/ui/Ui.hpp"
 #include <QCoreApplication>
 #include <QGuiApplication>

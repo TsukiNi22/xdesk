@@ -58,7 +58,7 @@ set(SRC
     xdesk/net/Datagram.cpp
 
     ## Host (sub-part: host)
-    xdesk/host/Host.cpp
+    xdesk/host/hub/Host.cpp
     xdesk/host/stream/PointerTrack.cpp
     xdesk/host/stream/FlowControl.cpp
     xdesk/host/stream/LanePolicy.cpp

@@ -25,35 +25,35 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>                               // _hot, _cold, _nodiscard
-    #include "../security/IntegrityGuard.hpp"                // xdesk::security::IntegrityGuard
-    #include "../security/DeviceRegistry.hpp"                // xdesk::security::DeviceRegistry
-    #include "../desktop/input/IInputInjector.hpp"           // xdesk::platform::IInputInjector
-    #include "../security/PairingCode.hpp"                   // xdesk::security::PairingCode
-    #include "../security/Certificate.hpp"                   // xdesk::security::Certificate
-    #include "../desktop/terminal/ITerminal.hpp"             // xdesk::platform::ITerminal
-    #include "../desktop/Clipboard.hpp"                      // xdesk::platform::Clipboard
-    #include "../core/AuditLog.hpp"                          // xdesk::core::AuditLog
-    #include "../net/Exposure.hpp"                           // xdesk::net::Exposure
-    #include "../core/Config.hpp"                            // xdesk::core::Config
-    #include "../net/Server.hpp"                             // xdesk::net::Server
-    #include "stream/PointerTrack.hpp"                       // xdesk::host::PointerTrack
-    #include "UdpServer.hpp"                                 // xdesk::host::UdpServer
-    #include "Session.hpp"                                   // xdesk::host::Session, Permissions
-    #include "stream/Stream.hpp"                             // xdesk::host::Stream
-    #include "stream/Lanes.hpp"                              // xdesk::host::Lanes
-    #include <QSslConfiguration>                             // QSslConfiguration
-    #include <QStringList>                                   // QStringList
-    #include <QJsonObject>                                   // QJsonObject
-    #include <QThread>                                       // QThread
-    #include <QObject>                                       // QObject
-    #include <QString>                                       // QString
-    #include <QTimer>                                        // QTimer
-    #include <memory>                                        // std::unique_ptr
-    #include <QHash>                                         // QHash
-    #include <QList>                                         // QList
-    #include <QSize>                                         // QSize
-    #include <QSet>                                          // QSet
+    #include <utils/utils.hpp>                                  // _hot, _cold, _nodiscard
+    #include "../../security/IntegrityGuard.hpp"                // xdesk::security::IntegrityGuard
+    #include "../../security/DeviceRegistry.hpp"                // xdesk::security::DeviceRegistry
+    #include "../../desktop/input/IInputInjector.hpp"           // xdesk::platform::IInputInjector
+    #include "../../security/PairingCode.hpp"                   // xdesk::security::PairingCode
+    #include "../../security/Certificate.hpp"                   // xdesk::security::Certificate
+    #include "../../desktop/terminal/ITerminal.hpp"             // xdesk::platform::ITerminal
+    #include "../../desktop/Clipboard.hpp"                      // xdesk::platform::Clipboard
+    #include "../../core/AuditLog.hpp"                          // xdesk::core::AuditLog
+    #include "../../net/Exposure.hpp"                           // xdesk::net::Exposure
+    #include "../../core/Config.hpp"                            // xdesk::core::Config
+    #include "../../net/Server.hpp"                             // xdesk::net::Server
+    #include "../stream/PointerTrack.hpp"                       // xdesk::host::PointerTrack
+    #include "../UdpServer.hpp"                                 // xdesk::host::UdpServer
+    #include "../Session.hpp"                                   // xdesk::host::Session, Permissions
+    #include "../stream/Stream.hpp"                             // xdesk::host::Stream
+    #include "../stream/Lanes.hpp"                              // xdesk::host::Lanes
+    #include <QSslConfiguration>                                // QSslConfiguration
+    #include <QStringList>                                      // QStringList
+    #include <QJsonObject>                                      // QJsonObject
+    #include <QThread>                                          // QThread
+    #include <QObject>                                          // QObject
+    #include <QString>                                          // QString
+    #include <QTimer>                                           // QTimer
+    #include <memory>                                           // std::unique_ptr
+    #include <QHash>                                            // QHash
+    #include <QList>                                            // QList
+    #include <QSize>                                            // QSize
+    #include <QSet>                                             // QSet
 
 namespace xdesk::host { // namespace start
 //----------------------------------------------------------------//

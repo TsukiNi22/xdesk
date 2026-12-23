@@ -25,7 +25,7 @@ File Description:
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/host/stream/Compress.hpp"
 #include "xdesk/video/H264.hpp"
-#include "xdesk/host/Host.hpp"
+#include "xdesk/host/hub/Host.hpp"
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QHostAddress>
