@@ -12,9 +12,14 @@
 */
 package dev.tsukini.xdesk;
 
+import static dev.tsukini.xdesk.Pins.TIMEOUT;
+import static dev.tsukini.xdesk.Pins.normalize;
+import static dev.tsukini.xdesk.Pins.clean;
+import static dev.tsukini.xdesk.Pins.pretty;
+import static dev.tsukini.xdesk.Pins.fingerprintOf;
+
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.PendingIntent;
 import android.Manifest;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -23,11 +28,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageInstaller;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
-import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
@@ -59,18 +62,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.URL;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -78,20 +72,15 @@ import java.util.Locale;
 
 import org.json.JSONObject;
 
-import javax.net.ssl.HostnameVerifier;
-import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
 public class MainActivity extends Activity {
     // ---------------------------------------------------------------- //
     // Constants
 
     private static final String PREFS = "xdesk";
-    private static final int DEFAULT_PORT = 47800;
-    private static final int TIMEOUT = 8000; // ms
     private static final int RECENT_MAX = 5; // addresses kept on the connect screen
     private static final int CAMERA_REQUEST = 7;
     private static final String SCANNER = "https://appassets.androidplatform.net"; // local origin of the scanner page (served from the assets)
@@ -118,6 +107,7 @@ public class MainActivity extends Activity {
     private Runnable _cameraDenied;
     private UdpVideo _udp; // video over udp of the current page
     private WebMessagePort _udpPort; // its side of the channel with the page
+    private final Updater _updater = new Updater(this, this._ui);
     private ClipboardManager.OnPrimaryClipChangedListener _clipListener; // copies made on the phone, posted to the page
 
     // ---------------------------------------------------------------- //
@@ -206,9 +196,9 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- //
     // Host and pinning
 
-    private String host() {return this._prefs.getString("host", "");}
+    String host() {return this._prefs.getString("host", "");}
 
-    private String pin() {return this._prefs.getString("fp", "");}
+    String pin() {return this._prefs.getString("fp", "");}
 
     // Last address tried (even a failed one), else the pinned host: the default of the connect screen
     private String lastHost() {
@@ -260,93 +250,6 @@ public class MainActivity extends Activity {
         }
         this.probe(origin, fp);
         return true;
-    }
-
-    // "host", "host:port", "https://host:port/..." -> "https://host:port" (null when invalid)
-    static String normalize(String input) {
-        String s = input == null ? "" : input.trim();
-        if (s.isEmpty()) return null;
-        if (s.startsWith("xdesk://")) s = s.substring(8);
-        if (!s.contains("://")) s = "https://" + s;
-        try {
-            Uri uri = Uri.parse(s);
-            if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getHost().isEmpty()) return null;
-            int port = uri.getPort() > 0 ? uri.getPort() : DEFAULT_PORT;
-            String h = uri.getHost();
-            if (h.contains(":") && !h.startsWith("[")) h = "[" + h + "]"; // IPv6
-            return "https://" + h + ":" + port;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    static String clean(String fp) {
-        return fp == null ? "" : fp.replaceAll("[^0-9A-Fa-f]", "").toLowerCase(Locale.ROOT);
-    }
-
-    static String pretty(String hex) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i + 1 < hex.length(); i += 2) {
-            if (out.length() > 0) out.append(i % 16 == 0 ? "\n" : ":");
-            out.append(hex.substring(i, i + 2).toUpperCase(Locale.ROOT));
-        }
-        return out.toString();
-    }
-
-    static String sha256(byte[] data) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(data);
-            StringBuilder out = new StringBuilder();
-            for (byte b: d) out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
-            return out.toString();
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    // Fingerprint of the certificate given to the WebView (DER from the saved state: works on every API level)
-    static String fingerprintOf(SslCertificate cert) {
-        if (cert == null) return "";
-        try {
-            if (Build.VERSION.SDK_INT >= 29 && cert.getX509Certificate() != null) return sha256(cert.getX509Certificate().getEncoded());
-            Bundle b = SslCertificate.saveState(cert);
-            byte[] der = b == null ? null : b.getByteArray("x509-certificate");
-            return der == null ? "" : sha256(der);
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    // TLS context trusting ONLY the certificate whose sha256 is expected (empty expected: records it, trusts nothing else)
-    private static final class PinTrust implements X509TrustManager {
-        final String expected;
-        String seen = "";
-
-        PinTrust(String expected) {this.expected = expected;}
-
-        @Override public void checkClientTrusted(X509Certificate[] chain, String auth) throws CertificateException {throw new CertificateException("client auth not used");}
-
-        @Override public void checkServerTrusted(X509Certificate[] chain, String auth) throws CertificateException {
-            if (chain == null || chain.length == 0) throw new CertificateException("no certificate");
-            this.seen = sha256(chain[0].getEncoded());
-            if (this.expected.isEmpty() || !MessageDigest.isEqual(this.seen.getBytes(), this.expected.getBytes())) throw new CertificateException("certificate not pinned");
-        }
-
-        @Override public X509Certificate[] getAcceptedIssuers() {return new X509Certificate[0];}
-    }
-
-    private static HttpsURLConnection pinnedConnection(String url, String fp) throws Exception {
-        SSLContext ctx = SSLContext.getInstance("TLS");
-        ctx.init(null, new TrustManager[]{new PinTrust(fp)}, new SecureRandom());
-        HttpsURLConnection c = (HttpsURLConnection) new URL(url).openConnection();
-        c.setSSLSocketFactory(ctx.getSocketFactory());
-        // The pin replaces the name check: the host certificate is self-signed for its LAN / tailnet addresses
-        HostnameVerifier any = (h, s) -> true;
-        c.setHostnameVerifier(any);
-        c.setConnectTimeout(TIMEOUT);
-        c.setReadTimeout(TIMEOUT);
-        c.setRequestProperty("User-Agent", "xdesk-app/" + version());
-        return c;
     }
 
     // Read the certificate of the host, then pin it (link fingerprint, or confirmation of the user)
@@ -433,7 +336,7 @@ public class MainActivity extends Activity {
 
     private boolean french() {return Locale.getDefault().getLanguage().equals("fr");}
 
-    private String tr(String en, String fr) {return this.french() ? fr : en;}
+    String tr(String en, String fr) {return this.french() ? fr : en;}
 
     private void clearRoot() {
         this._scanning = false;
@@ -620,7 +523,7 @@ public class MainActivity extends Activity {
                 String target = uri.getScheme() + "://" + uri.getHost() + ":" + (uri.getPort() > 0 ? uri.getPort() : 443);
                 if (normalize(origin).equals(normalize(target)) || target.equals(origin)) {
                     if (uri.getPath() != null && uri.getPath().startsWith("/app/xdesk.apk")) {
-                        MainActivity.this.checkUpdate(true);
+                        MainActivity.this._updater.check(true);
                         return true;
                     }
                     return false;
@@ -643,7 +546,7 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(this.cameraClient(origin)); // scanner of the web client: camera for the pinned host only
-        web.setDownloadListener((url, agent, disposition, mime, length) -> this.checkUpdate(true));
+        web.setDownloadListener((url, agent, disposition, mime, length) -> this._updater.check(true));
         this._root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         String url = origin + "/";
         if (!this._pendingCode.isEmpty()) {
@@ -653,7 +556,7 @@ public class MainActivity extends Activity {
         web.loadUrl(url);
         if (!this._updateChecked) {
             this._updateChecked = true;
-            this.checkUpdate(false);
+            this._updater.check(false);
         }
     }
 
@@ -844,114 +747,8 @@ public class MainActivity extends Activity {
         web.loadUrl(SCANNER + "/?lang=" + (this.french() ? "fr" : "en"));
     }
 
-    // ---------------------------------------------------------------- //
-    // Updates
-
     static String version() {
         return BuildInfo.VERSION;
-    }
-
-    // 1 when a > b, -1 when a < b ("1.2.10" > "1.2.9", suffixes like -pre ignored)
-    static int compareVersions(String a, String b) {
-        String[] x = a.split("[-+]")[0].split("\\.");
-        String[] y = b.split("[-+]")[0].split("\\.");
-        for (int i = 0; i < Math.max(x.length, y.length); ++i) {
-            int u = i < x.length ? parseInt(x[i]) : 0;
-            int v = i < y.length ? parseInt(y[i]) : 0;
-            if (u != v) return u > v ? 1 : -1;
-        }
-        return 0;
-    }
-
-    static int parseInt(String s) {
-        try {return Integer.parseInt(s.replaceAll("[^0-9]", ""));} catch (Exception e) {return 0;}
-    }
-
-    private void checkUpdate(boolean asked) {
-        final String origin = this.host();
-        final String fp = this.pin();
-        new Thread(() -> {
-            String remote = "";
-            try {
-                HttpsURLConnection c = pinnedConnection(origin + "/app/version", fp);
-                if (c.getResponseCode() == 200) {
-                    try (InputStream in = c.getInputStream()) {
-                        remote = new String(readAll(in, 64), "UTF-8").trim();
-                    }
-                }
-                c.disconnect();
-            } catch (Exception e) {
-                remote = "";
-            }
-            final String latest = remote;
-            this._ui.post(() -> {
-                if (latest.isEmpty()) {
-                    if (asked) Toast.makeText(this, this.tr("No update available on the host", "Aucune mise à jour sur l'hôte"), Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                if (compareVersions(latest, version()) <= 0) {
-                    if (asked) Toast.makeText(this, this.tr("xdesk is up to date (", "xdesk est à jour (") + version() + ")", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                new AlertDialog.Builder(this)
-                    .setTitle(this.tr("Update available", "Mise à jour disponible"))
-                    .setMessage(version() + " -> " + latest + "\n\n" + this.tr("The update comes from the host (pinned certificate).", "La mise à jour vient de l'hôte (certificat épinglé)."))
-                    .setPositiveButton(this.tr("Update", "Mettre à jour"), (d, w) -> this.downloadAndInstall(origin, fp))
-                    .setNegativeButton(this.tr("Later", "Plus tard"), null)
-                    .show();
-            });
-        }).start();
-    }
-
-    private void downloadAndInstall(String origin, String fp) {
-        Toast.makeText(this, this.tr("Downloading the update...", "Téléchargement de la mise à jour..."), Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            String error = "";
-            try {
-                File apk = new File(this.getCacheDir(), "update.apk");
-                HttpsURLConnection c = pinnedConnection(origin + "/app/xdesk.apk", fp);
-                c.setReadTimeout(60000);
-                if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
-                    byte[] buffer = new byte[65536];
-                    for (int n; (n = in.read(buffer)) > 0;) out.write(buffer, 0, n);
-                }
-                c.disconnect();
-                this.install(apk);
-            } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
-            }
-            final String err = error;
-            if (!err.isEmpty()) this._ui.post(() -> Toast.makeText(this, this.tr("Update failed: ", "Échec de la mise à jour : ") + err, Toast.LENGTH_LONG).show());
-        }).start();
-    }
-
-    // PackageInstaller session: the system asks the user (InstallReceiver opens its confirmation)
-    private void install(File apk) throws Exception {
-        PackageInstaller installer = this.getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(this.getPackageName());
-        int id = installer.createSession(params);
-        try (PackageInstaller.Session session = installer.openSession(id)) {
-            try (InputStream in = new FileInputStream(apk); OutputStream out = session.openWrite("xdesk.apk", 0, apk.length())) {
-                byte[] buffer = new byte[65536];
-                for (int n; (n = in.read(buffer)) > 0;) out.write(buffer, 0, n);
-                session.fsync(out);
-            }
-            Intent intent = new Intent(this, InstallReceiver.class);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            PendingIntent pending = PendingIntent.getBroadcast(this, id, intent, flags);
-            session.commit(pending.getIntentSender());
-        }
-    }
-
-    static byte[] readAll(InputStream in, int max) throws Exception {
-        byte[] out = new byte[max];
-        int size = 0;
-        for (int n; size < max && (n = in.read(out, size, max - size)) > 0;) size += n;
-        byte[] r = new byte[size];
-        System.arraycopy(out, 0, r, 0, size);
-        return r;
     }
 
     // Installed version (from the manifest written by scripts/build_apk.sh)
