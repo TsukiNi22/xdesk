@@ -175,6 +175,8 @@ set(SRC_SHARED
 
     ## Platform (sub-part: platform)
     src/xdesk/video/frame/FrameEncoder.cpp
+    src/xdesk/video/frame/jpeg.cpp
+    src/xdesk/video/frame/tiles.cpp
     src/xdesk/video/H264.cpp
     src/xdesk/video/AvCodec.cpp
     src/xdesk/video/VideoEncoder.cpp

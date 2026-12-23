@@ -22,24 +22,21 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/FrameEncoder.hpp"
 #include "xdesk/net/Protocol.hpp"
+#include "xdesk/video/frame/tiles.hpp"
+#include "xdesk/video/frame/jpeg.hpp"
 #include <unordered_map>
 #include <QElapsedTimer>
 #include <QThreadPool>
 #include <QSemaphore>
 #include <functional>
 #include <algorithm>
-#include <jpeglib.h>
 #include <QThread>
-#include <csetjmp>
-#include <cstring>
 #include <cstdlib>
 #include <atomic>
 #include <cmath>
 #include <vector>
-#include <cstdio>
 #include <QPair>
 #include <QHash>
-#include <QRect>
 #include <QList>
 
 //----------------------------------------------------------------//
@@ -49,8 +46,6 @@ File Description:
 #define MOTION_SHARE 4 // more than 1 / 4 of the tiles changed = motion (scroll, video, drag): sent lighter
 #define STILL_SHARE 32 // less than 1 / 32 changed = still: the light tiles of the motion are sent again sharp
 #define MAX_WORKERS 8 // encoding threads (rows of tiles in parallel)
-#define PALETTE_MAX 64 // colors of a palette tile at most (text, ui; a photo or a gradient has more: jpeg)
-#define PALETTE_SHARE 3 // a palette tile is kept when its bytes are under 1 / 3 of its pixels (else jpeg is lighter)
 #define COPY_MIN_MOVED 4 // known tiles changed before a scroll is looked for
 #define COPY_MIN_TILES 2 // changed tiles of a column before its lines are compared
 #define COPY_MIN_VOTES 12 // lines of a column found at the same offset before it is trusted
@@ -60,44 +55,9 @@ File Description:
 #define REFINE_MS 500 // ms a tile stays unchanged before it is sent again sharper (refine quality, 4:4:4: the top-off of Chrome Remote Desktop)
 #define LINK_FRAMES 2 // frame intervals of the link an update may take: a larger one is sent lighter (no lag behind it)
 #define LIGHT_FLOOR 20 // lowest quality of a large update
-#define REFINE_444 85 // jpeg quality from which the chroma is kept whole (4:4:4: sharp colored text, like a lossless color mode)
-
-//----------------------------------------------------------------//
-/* STRUCT */
-
-// libjpeg error manager: longjmp instead of exit()
-struct JpegError {
-    jpeg_error_mgr manager;
-    std::jmp_buf jump;
-};
-
-// Decode request: only POD between setjmp and longjmp (no destructor skipped)
-struct JpegDecodeJob {
-    const unsigned char* data = nullptr;
-    unsigned long size = 0;
-    unsigned char* (*allocate)(void* context, const int width, const int height, int* stride) = nullptr; // returns the pixels
-    void* context = nullptr;
-};
 
 //----------------------------------------------------------------//
 /* TOOLS */
-
-static void jpeg_error_exit(j_common_ptr info)
-{
-    JpegError* error = reinterpret_cast<JpegError*>(info->err);
-    std::longjmp(error->jump, 1);
-}
-
-static void jpeg_silent(j_common_ptr)
-{
-    /* Nothing */
-}
-
-// Bytes of a jpeg tile at this quality from its bytes at 70 (about x2 every 30 points of quality)
-_hot static double jpeg_cost(const double at70, const int quality)
-{
-    return at70 * std::exp2((quality - 70) / 30.0);
-}
 
 // Monotonic ms (the stillness of the tiles)
 _hot static qint64 now_ms(void)
@@ -106,224 +66,6 @@ _hot static qint64 now_ms(void)
 
     if (!clock.isValid()) clock.start();
     return clock.elapsed();
-}
-
-// Encode a rectangle of a RGB32 image (BGRX in memory), the output is malloc'ed by libjpeg (free() it)
-_hot static bool jpeg_encode_rect(const unsigned char* bits, const int stride, const int x, const int y, const int w, const int h, const int quality, unsigned char** out, unsigned long* outSize)
-{
-    jpeg_compress_struct cinfo;
-    JpegError error;
-
-    cinfo.err = jpeg_std_error(&error.manager);
-    error.manager.error_exit = jpeg_error_exit;
-    error.manager.output_message = jpeg_silent;
-    if (setjmp(error.jump)) {
-        jpeg_destroy_compress(&cinfo);
-        if (*out) std::free(*out);
-        *out = nullptr;
-        return false;
-    }
-    jpeg_create_compress(&cinfo);
-    jpeg_mem_dest(&cinfo, out, outSize);
-    cinfo.image_width = static_cast<JDIMENSION>(w);
-    cinfo.image_height = static_cast<JDIMENSION>(h);
-    cinfo.input_components = 4;
-    cinfo.in_color_space = JCS_EXT_BGRX; // QImage::Format_RGB32 on little endian: no conversion
-    jpeg_set_defaults(&cinfo);
-    jpeg_set_quality(&cinfo, std::clamp(quality, 1, 100), TRUE);
-    cinfo.dct_method = quality >= REFINE_444 ? JDCT_ISLOW : JDCT_IFAST; // latency over the last bit of quality, except for the sharp passes
-    if (quality >= REFINE_444) {
-        // Whole chroma (4:4:4): no color bleeding around the text of a still screen
-        cinfo.comp_info[0].h_samp_factor = 1;
-        cinfo.comp_info[0].v_samp_factor = 1;
-    }
-    jpeg_start_compress(&cinfo, TRUE);
-    while (cinfo.next_scanline < cinfo.image_height) {
-        JSAMPROW row = const_cast<JSAMPROW>(bits + static_cast<std::size_t>(y + static_cast<int>(cinfo.next_scanline)) * static_cast<std::size_t>(stride) + static_cast<std::size_t>(x) * 4);
-        (void)jpeg_write_scanlines(&cinfo, &row, 1);
-    }
-    jpeg_finish_compress(&cinfo);
-    jpeg_destroy_compress(&cinfo);
-    return true;
-}
-
-_hot static bool jpeg_decode(const JpegDecodeJob* job)
-{
-    jpeg_decompress_struct cinfo;
-    JpegError error;
-    unsigned char* pixels = nullptr;
-    int stride = 0;
-
-    cinfo.err = jpeg_std_error(&error.manager);
-    error.manager.error_exit = jpeg_error_exit;
-    error.manager.output_message = jpeg_silent;
-    if (setjmp(error.jump)) {
-        jpeg_destroy_decompress(&cinfo);
-        return false;
-    }
-    jpeg_create_decompress(&cinfo);
-    jpeg_mem_src(&cinfo, job->data, job->size);
-    if (jpeg_read_header(&cinfo, TRUE) != JPEG_HEADER_OK) {
-        jpeg_destroy_decompress(&cinfo);
-        return false;
-    }
-    cinfo.out_color_space = JCS_EXT_BGRX;
-    cinfo.dct_method = JDCT_IFAST;
-    jpeg_start_decompress(&cinfo);
-    pixels = job->allocate(job->context, static_cast<int>(cinfo.output_width), static_cast<int>(cinfo.output_height), &stride);
-    if (!pixels) {
-        jpeg_abort_decompress(&cinfo);
-        jpeg_destroy_decompress(&cinfo);
-        return false;
-    }
-    while (cinfo.output_scanline < cinfo.output_height) {
-        JSAMPROW row = pixels + static_cast<std::size_t>(cinfo.output_scanline) * static_cast<std::size_t>(stride);
-        (void)jpeg_read_scanlines(&cinfo, &row, 1);
-    }
-    jpeg_finish_decompress(&cinfo);
-    jpeg_destroy_decompress(&cinfo);
-    return true;
-}
-
-static unsigned char* allocate_image(void* context, const int width, const int height, int* stride)
-{
-    QImage* image = static_cast<QImage*>(context);
-
-    *image = QImage(width, height, QImage::Format_RGB32);
-    if (image->isNull()) return nullptr;
-    *stride = static_cast<int>(image->bytesPerLine());
-    return image->bits();
-}
-
-// Fast 64 bit hash of a tile (alpha ignored), 0 is reserved for "unknown"
-_hot static std::uint64_t hash_tile(const unsigned char* bits, const int stride, const int x, const int y, const int w, const int h)
-{
-    std::uint64_t hash = 0x9E3779B97F4A7C15ull ^ (static_cast<std::uint64_t>(w) << 32) ^ static_cast<std::uint64_t>(h);
-
-    for (int row = 0; row < h; ++row) {
-        const std::uint32_t* line = reinterpret_cast<const std::uint32_t*>(bits + static_cast<std::size_t>(y + row) * static_cast<std::size_t>(stride)) + x;
-        int col = 0;
-        for (; col + 1 < w; col += 2) {
-            std::uint64_t v = (static_cast<std::uint64_t>(line[col] & 0x00FFFFFFu) << 32) | (line[col + 1] & 0x00FFFFFFu);
-            v *= 0xFF51AFD7ED558CCDull;
-            v ^= v >> 33;
-            hash = (hash ^ v) * 0xC4CEB9FE1A85EC53ull;
-        }
-        if (col < w)
-            hash = (hash ^ (line[col] & 0x00FFFFFFu)) * 0xC4CEB9FE1A85EC53ull;
-        hash ^= hash >> 29;
-    }
-    return hash ? hash : 1;
-}
-
-// true + color when every pixel of the tile has the same rgb
-_hot static bool solid_tile(const unsigned char* bits, const int stride, const int x, const int y, const int w, const int h, std::uint32_t* color)
-{
-    const std::uint32_t first = *(reinterpret_cast<const std::uint32_t*>(bits + static_cast<std::size_t>(y) * static_cast<std::size_t>(stride)) + x) & 0x00FFFFFFu;
-
-    for (int row = 0; row < h; ++row) {
-        const std::uint32_t* line = reinterpret_cast<const std::uint32_t*>(bits + static_cast<std::size_t>(y + row) * static_cast<std::size_t>(stride)) + x;
-        for (int col = 0; col < w; ++col)
-            if ((line[col] & 0x00FFFFFFu) != first) return false;
-    }
-    *color = first;
-    return true;
-}
-
-// Lossless tile of a few colors: palette + one index per pixel (zlib), false = too many colors or not lighter
-_hot static bool palette_tile(const unsigned char* bits, const int stride, const int x, const int y, const int w, const int h, QByteArray* out)
-{
-    std::uint32_t colors[PALETTE_MAX];
-    std::uint32_t table[256]; // open addressing: color + 1 (0 = empty) -> its index in tableIndex
-    std::uint8_t tableIndex[256];
-    QByteArray indices(static_cast<qsizetype>(w) * h, Qt::Uninitialized);
-    char* index = indices.data();
-    std::uint32_t last = 0xFFFFFFFFu;
-    char lastIndex = 0;
-    int count = 0;
-
-    std::memset(table, 0, sizeof(table));
-    for (int row = 0; row < h; ++row) {
-        const std::uint32_t* line = reinterpret_cast<const std::uint32_t*>(bits + static_cast<std::size_t>(y + row) * static_cast<std::size_t>(stride)) + x;
-        for (int col = 0; col < w; ++col) {
-            const std::uint32_t color = line[col] & 0x00FFFFFFu;
-            if (color != last) {
-                unsigned cell = (color * 0x9E3779B1u) >> 24;
-                while (table[cell] != 0 && table[cell] != color + 1)
-                    cell = (cell + 1) & 255u;
-                if (table[cell] == 0) {
-                    if (count == PALETTE_MAX) return false; // a photo, a gradient: jpeg
-                    table[cell] = color + 1;
-                    tableIndex[cell] = static_cast<std::uint8_t>(count);
-                    colors[count++] = color;
-                }
-                last = color;
-                lastIndex = static_cast<char>(tableIndex[cell]);
-            }
-            *index++ = lastIndex;
-        }
-    }
-    const QByteArray packed = qCompress(indices, 1).mid(4); // fastest zlib level (the indices are very repetitive anyway), stream only
-    if ((packed.size() + count * 3) * PALETTE_SHARE > static_cast<qsizetype>(w) * h) return false;
-    xdesk::net::ByteWriter tile(xdesk::net::Binary::Frame, static_cast<std::size_t>(packed.size()) + count * 3 + 20);
-    tile.u16(static_cast<std::uint16_t>(x)).u16(static_cast<std::uint16_t>(y)).u16(static_cast<std::uint16_t>(w)).u16(static_cast<std::uint16_t>(h));
-    tile.u8(static_cast<std::uint8_t>(xdesk::net::TileEncoding::Palette)).u8(static_cast<std::uint8_t>(count));
-    for (int i = 0; i < count; ++i)
-        tile.u8(static_cast<std::uint8_t>(colors[i] >> 16)).u8(static_cast<std::uint8_t>(colors[i] >> 8)).u8(static_cast<std::uint8_t>(colors[i]));
-    tile.u32(static_cast<std::uint32_t>(packed.size()));
-    tile.bytes(packed);
-    *out = tile.data().mid(1);
-    return true;
-}
-
-// Hash of each line of a tile column, 0 = a line of one color (found anywhere: no clue of a move)
-_hot static void line_hashes(const unsigned char* bits, const int stride, const int x, const int w, const int height, std::uint64_t* out)
-{
-    for (int y = 0; y < height; ++y) {
-        const std::uint32_t* line = reinterpret_cast<const std::uint32_t*>(bits + static_cast<std::size_t>(y) * static_cast<std::size_t>(stride)) + x;
-        const std::uint32_t first = line[0] & 0x00FFFFFFu;
-        std::uint64_t hash = 0x9E3779B97F4A7C15ull;
-        std::uint32_t differ = 0;
-
-        for (int col = 0; col < w; ++col) {
-            const std::uint32_t color = line[col] & 0x00FFFFFFu;
-            differ |= color ^ first;
-            hash = (hash ^ color) * 0xC4CEB9FE1A85EC53ull;
-        }
-        out[y] = differ == 0 ? 0 : (hash ^ (hash >> 29)) | 1;
-    }
-}
-
-// Rows a tile column moved down between two frames (negative: up), 0 = none: vote of the lines met once before
-_hot static int column_offset(const std::uint64_t* before, const std::uint64_t* after, const int height)
-{
-    std::unordered_map<std::uint64_t, int> lines; // hash -> its line in the previous frame (-1 = several lines)
-    std::vector<int> votes(static_cast<std::size_t>(height) * 2 + 1, 0);
-    int best = 0;
-
-    lines.reserve(static_cast<std::size_t>(height));
-    for (int y = 0; y < height; ++y) {
-        if (before[y] == 0) continue;
-        const auto &[it, inserted] = lines.try_emplace(before[y], y);
-        if (!inserted) it->second = -1;
-    }
-    for (int y = 0; y < height; ++y) {
-        if (after[y] == 0) continue;
-        auto it = lines.find(after[y]);
-        if (it == lines.end() || it->second < 0 || it->second == y) continue;
-        ++votes[static_cast<std::size_t>(y - it->second + height)];
-    }
-    for (int i = 0; i < static_cast<int>(votes.size()); ++i)
-        if (votes[static_cast<std::size_t>(i)] > votes[static_cast<std::size_t>(best)]) best = i;
-    return votes[static_cast<std::size_t>(best)] >= COPY_MIN_VOTES ? best - height : 0;
-}
-
-// true when the rectangle of a frame is the one of another frame sy - y rows higher
-_hot static bool same_rect(const QImage& now, const QImage& before, const int x, const int y, const int sy, const int w, const int h)
-{
-    for (int row = 0; row < h; ++row)
-        if (std::memcmp(now.constScanLine(y + row) + static_cast<std::size_t>(x) * 4, before.constScanLine(sy + row) + static_cast<std::size_t>(x) * 4, static_cast<std::size_t>(w) * 4) != 0) return false;
-    return true;
 }
 
 void xdesk::platform::parallel_for(const int count, const std::function<void(const int)>& fn)
