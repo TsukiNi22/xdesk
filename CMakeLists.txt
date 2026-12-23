@@ -213,6 +213,9 @@ set(SRC_SHARED
     src/xdesk/ui/tty/host/settings.cpp
     src/xdesk/ui/tty/host/fields.cpp
     src/xdesk/ui/tty/client/ClientTui.cpp
+    src/xdesk/ui/tty/client/connect.cpp
+    src/xdesk/ui/tty/client/input.cpp
+    src/xdesk/ui/tty/client/draw.cpp
 
     ## Third party (sub-part: third_party)
     third_party/qrcodegen/qrcodegen.cpp

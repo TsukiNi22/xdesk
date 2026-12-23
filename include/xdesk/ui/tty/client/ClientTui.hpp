@@ -38,6 +38,11 @@ File Description:
     #include <QList>                       // QList
     #include <QRect>                       // QRect
 
+    //----------------------------------------------------------------//
+    /* DEFINE */
+
+    #define NOTE_TIME 4000 // ms a note of the bottom bar stays
+
 namespace xdesk::ui::tty { // namespace start
 //----------------------------------------------------------------//
 /* ENUM */
