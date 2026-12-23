@@ -23,7 +23,7 @@ File Description:
 #endif
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/ui/gui/HostWindow.hpp"
+#include "xdesk/ui/gui/host/HostWindow.hpp"
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/video/AvCodec.hpp"
 #include "xdesk/video/H264.hpp"

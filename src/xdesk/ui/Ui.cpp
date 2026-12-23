@@ -28,9 +28,9 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/ViewerWindow.hpp"
-#include "xdesk/ui/gui/HostWindow.hpp"
+#include "xdesk/ui/gui/host/HostWindow.hpp"
 #include "xdesk/ui/tty/ClientTui.hpp"
-#include "xdesk/ui/tty/HostTui.hpp"
+#include "xdesk/ui/tty/host/HostTui.hpp"
 #include "xdesk/ui/gui/Theme.hpp"
 #include "xdesk/host/Host.hpp"
 #include "xdesk/ui/Ui.hpp"

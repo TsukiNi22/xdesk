@@ -181,12 +181,12 @@ set(SRC_SHARED
     src/xdesk/ui/Ui.cpp
     src/xdesk/ui/gui/Theme.cpp
     src/xdesk/ui/gui/TooltipGuard.cpp
-    src/xdesk/ui/gui/HostWindow.cpp
+    src/xdesk/ui/gui/host/HostWindow.cpp
     src/xdesk/ui/gui/ViewerWindow.cpp
     src/xdesk/ui/gui/TerminalWidget.cpp
     src/xdesk/ui/gui/VtScreen.cpp
     src/xdesk/ui/tty/Ansi.cpp
-    src/xdesk/ui/tty/HostTui.cpp
+    src/xdesk/ui/tty/host/HostTui.cpp
     src/xdesk/ui/tty/ClientTui.cpp
 
     ## Third party (sub-part: third_party)
@@ -247,13 +247,13 @@ set(HDR_MOC
     ${CMAKE_SOURCE_DIR}/include/xdesk/security/DeviceRegistry.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/security/IntegrityGuard.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/security/PairingCode.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/HostWindow.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/host/HostWindow.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/TerminalWidget.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/ViewerWindow.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/VtScreen.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/Ansi.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/ClientTui.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/HostTui.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/host/HostTui.hpp
 )
 list(APPEND SRC_SHARED ${HDR_MOC})
 
