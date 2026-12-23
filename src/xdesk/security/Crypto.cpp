@@ -147,7 +147,7 @@ QByteArray xdesk::security::auth_transcript(const QByteArray& serverNonce, const
 {
     QByteArray out = QByteArray("xdesk-auth-v1|") + role.toUtf8();
 
-    // Same layout in web/app.js: label | role, then the raw bytes
+    // Same layout in web/js/session/connect.js: label | role, then the raw bytes
     out.append(serverNonce);
     out.append(clientNonce);
     out.append(certFingerprint);
