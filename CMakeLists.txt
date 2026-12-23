@@ -196,7 +196,7 @@ set(SRC_SHARED
     src/xdesk/ui/gui/host/logs.cpp
     src/xdesk/ui/gui/host/settings.cpp
     src/xdesk/ui/gui/host/widgets.cpp
-    src/xdesk/ui/gui/ViewerWindow.cpp
+    src/xdesk/ui/gui/viewer/ViewerWindow.cpp
     src/xdesk/ui/gui/TerminalWidget.cpp
     src/xdesk/ui/gui/VtScreen.cpp
     src/xdesk/ui/tty/Ansi.cpp
@@ -209,7 +209,7 @@ set(SRC_SHARED
     src/xdesk/ui/tty/host/logs.cpp
     src/xdesk/ui/tty/host/settings.cpp
     src/xdesk/ui/tty/host/fields.cpp
-    src/xdesk/ui/tty/ClientTui.cpp
+    src/xdesk/ui/tty/client/ClientTui.cpp
 
     ## Third party (sub-part: third_party)
     third_party/qrcodegen/qrcodegen.cpp
@@ -271,10 +271,10 @@ set(HDR_MOC
     ${CMAKE_SOURCE_DIR}/include/xdesk/security/PairingCode.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/host/HostWindow.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/TerminalWidget.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/ViewerWindow.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/viewer/ViewerWindow.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/VtScreen.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/Ansi.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/ClientTui.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/client/ClientTui.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/host/HostTui.hpp
 )
 list(APPEND SRC_SHARED ${HDR_MOC})

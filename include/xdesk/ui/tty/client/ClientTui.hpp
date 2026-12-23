@@ -25,18 +25,18 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>          // _cold, _nodiscard
-    #include "../../client/Client.hpp"  // xdesk::client::Client, Options
-    #include "../gui/VtScreen.hpp"      // xdesk::ui::gui::VtScreen
-    #include "Ansi.hpp"                 // xdesk::ui::tty::Terminal, Canvas, Hit
-    #include <QJsonObject>              // QJsonObject
-    #include <QObject>                  // QObject
-    #include <QString>                  // QString
-    #include <cstdint>                  // std::uint8_t
-    #include <QTimer>                   // QTimer
-    #include <QHash>                    // QHash
-    #include <QList>                    // QList
-    #include <QRect>                    // QRect
+    #include <utils/utils.hpp>             // _cold, _nodiscard
+    #include "../../../client/Client.hpp"  // xdesk::client::Client, Options
+    #include "../../gui/VtScreen.hpp"      // xdesk::ui::gui::VtScreen
+    #include "../Ansi.hpp"                 // xdesk::ui::tty::Terminal, Canvas, Hit
+    #include <QJsonObject>                 // QJsonObject
+    #include <QObject>                     // QObject
+    #include <QString>                     // QString
+    #include <cstdint>                     // std::uint8_t
+    #include <QTimer>                      // QTimer
+    #include <QHash>                       // QHash
+    #include <QList>                       // QList
+    #include <QRect>                       // QRect
 
 namespace xdesk::ui::tty { // namespace start
 //----------------------------------------------------------------//

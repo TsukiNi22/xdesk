@@ -25,26 +25,26 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>             // _cold, _nodiscard
-    #include "../../client/Client.hpp"     // xdesk::client::Client, Options
-    #include "../../desktop/Clipboard.hpp" // xdesk::platform::Clipboard
-    #include "TerminalWidget.hpp"          // xdesk::ui::gui::TerminalWidget
-    #include <QStackedWidget>              // QStackedWidget
-    #include <QListWidget>                 // QListWidget
-    #include <QMainWindow>                 // QMainWindow
-    #include <QPushButton>                 // QPushButton
-    #include <QScrollArea>                 // QScrollArea
-    #include <QTabWidget>                  // QTabWidget
-    #include <QLineEdit>                   // QLineEdit
-    #include <QComboBox>                   // QComboBox
-    #include <QCheckBox>                   // QCheckBox
-    #include <QSpinBox>                    // QSpinBox
-    #include <QToolBar>                    // QToolBar
-    #include <QSlider>                     // QSlider
-    #include <QLabel>                      // QLabel
-    #include <QTimer>                      // QTimer
-    #include <QHash>                       // QHash
-    #include <QSet>                        // QSet
+    #include <utils/utils.hpp>                // _cold, _nodiscard
+    #include "../../../client/Client.hpp"     // xdesk::client::Client, Options
+    #include "../../../desktop/Clipboard.hpp" // xdesk::platform::Clipboard
+    #include "../TerminalWidget.hpp"          // xdesk::ui::gui::TerminalWidget
+    #include <QStackedWidget>                 // QStackedWidget
+    #include <QListWidget>                    // QListWidget
+    #include <QMainWindow>                    // QMainWindow
+    #include <QPushButton>                    // QPushButton
+    #include <QScrollArea>                    // QScrollArea
+    #include <QTabWidget>                     // QTabWidget
+    #include <QLineEdit>                      // QLineEdit
+    #include <QComboBox>                      // QComboBox
+    #include <QCheckBox>                      // QCheckBox
+    #include <QSpinBox>                       // QSpinBox
+    #include <QToolBar>                       // QToolBar
+    #include <QSlider>                        // QSlider
+    #include <QLabel>                         // QLabel
+    #include <QTimer>                         // QTimer
+    #include <QHash>                          // QHash
+    #include <QSet>                           // QSet
 
 namespace xdesk::ui::gui { // namespace start
 //----------------------------------------------------------------//

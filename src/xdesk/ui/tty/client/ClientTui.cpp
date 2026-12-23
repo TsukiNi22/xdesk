@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/ui/tty/ClientTui.hpp"
+#include "xdesk/ui/tty/client/ClientTui.hpp"
 #include "xdesk/ui/tty/Paint.hpp"
 #include "xdesk/net/Exposure.hpp"
 #include "xdesk/net/Protocol.hpp"
