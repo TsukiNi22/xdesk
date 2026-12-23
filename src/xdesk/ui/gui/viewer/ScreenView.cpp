@@ -24,6 +24,7 @@ File Description:
 #include <QWheelEvent>
 #include <QMainWindow>
 #include <QScrollArea>
+#include <QStatusBar>
 #include <algorithm>
 #include <QKeyEvent>
 #include <QPainter>
