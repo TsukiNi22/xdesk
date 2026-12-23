@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/H264.hpp"
+#include "xdesk/video/H264.hpp"
 #include <gtest/gtest.h>
 #include <QElapsedTimer>
 #include <iostream>

@@ -24,7 +24,7 @@ File Description:
 #endif
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/ITerminal.hpp"
+#include "xdesk/desktop/terminal/ITerminal.hpp"
 #ifdef _WIN32
     #include "xdesk/platform/windows/ConPtyTerminal.hpp"
 #else

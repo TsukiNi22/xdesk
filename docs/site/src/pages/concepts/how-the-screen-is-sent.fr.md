@@ -185,4 +185,4 @@ Les navigateurs n'ont pas d'UDP brut : sur un chemin lointain avec pertes, un vi
 | Parité | un xor de 8 morceaux qui reconstruit un morceau perdu sans le redemander |
 | Lane | une websocket supplémentaire qui ne transporte que des images |
 
-Sources : `src/xdesk/platform/FrameEncoder.cpp`, `src/xdesk/host/Stream.cpp`, `include/xdesk/net/Datagram.hpp` ; les mesures viennent de liens émulés avec netem.
+Sources : `src/xdesk/video/FrameEncoder.cpp`, `src/xdesk/host/stream/Stream.cpp`, `include/xdesk/net/Datagram.hpp` ; les mesures viennent de liens émulés avec netem.

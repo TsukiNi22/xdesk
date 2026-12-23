@@ -21,10 +21,10 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "xdesk/platform/AvCodec.hpp"
+#include "xdesk/video/AvCodec.hpp"
 #include "xdesk/security/Crypto.hpp"
-#include "xdesk/host/Compress.hpp"
-#include "xdesk/platform/H264.hpp"
+#include "xdesk/host/stream/Compress.hpp"
+#include "xdesk/video/H264.hpp"
 #include "xdesk/host/Host.hpp"
 #include <QGuiApplication>
 #include <QJsonDocument>

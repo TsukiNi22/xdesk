@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/QtCapture.hpp"
+#include "xdesk/desktop/capture/QtCapture.hpp"
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QSemaphore>

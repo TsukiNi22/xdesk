@@ -24,8 +24,8 @@ File Description:
 #endif
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/IScreenCapture.hpp"
-#include "xdesk/platform/QtCapture.hpp"
+#include "xdesk/desktop/capture/IScreenCapture.hpp"
+#include "xdesk/desktop/capture/QtCapture.hpp"
 #ifdef _WIN32
     #include "xdesk/platform/windows/DxgiCapture.hpp"
 #endif

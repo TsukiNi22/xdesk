@@ -25,13 +25,13 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>      // _hot, _cold, _nodiscard
-    #include "../ITerminal.hpp"     // xdesk::platform::ITerminal
-    #include <QSocketNotifier>      // QSocketNotifier
-    #include <QByteArray>           // QByteArray
-    #include <QString>              // QString
-    #include <QTimer>               // QTimer
-    #include <QMap>                 // QMap
+    #include <utils/utils.hpp>                          // _hot, _cold, _nodiscard
+    #include "../../desktop/terminal/ITerminal.hpp"     // xdesk::platform::ITerminal
+    #include <QSocketNotifier>                          // QSocketNotifier
+    #include <QByteArray>                               // QByteArray
+    #include <QString>                                  // QString
+    #include <QTimer>                                   // QTimer
+    #include <QMap>                                     // QMap
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//

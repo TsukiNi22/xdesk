@@ -25,11 +25,11 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>      // _hot, _cold, _nodiscard
-    #include "../net/Protocol.hpp"  // xdesk::net::MouseButton
-    #include <QString>              // QString
-    #include <memory>               // std::unique_ptr
-    #include <QSize>                // QSize
+    #include <utils/utils.hpp>         // _hot, _cold, _nodiscard
+    #include "../../net/Protocol.hpp"  // xdesk::net::MouseButton
+    #include <QString>                 // QString
+    #include <memory>                  // std::unique_ptr
+    #include <QSize>                   // QSize
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//

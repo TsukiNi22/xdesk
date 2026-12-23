@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/host/PointerTrack.hpp"
+#include "xdesk/host/stream/PointerTrack.hpp"
 #include <gtest/gtest.h>
 
 TEST(PointerTrack, TheViewerLeavingParksOnce)

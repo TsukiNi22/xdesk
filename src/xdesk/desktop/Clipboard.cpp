@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #define _Encapsulation
 #include <utils/utils.hpp>
-#include "xdesk/platform/Clipboard.hpp"
+#include "xdesk/desktop/Clipboard.hpp"
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QClipboard>

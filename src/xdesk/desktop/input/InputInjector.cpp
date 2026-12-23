@@ -24,7 +24,7 @@ File Description:
 #endif
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/IInputInjector.hpp"
+#include "xdesk/desktop/input/IInputInjector.hpp"
 #ifdef _WIN32
     #include "xdesk/platform/windows/SendInputInjector.hpp"
 #elif defined(__linux__)

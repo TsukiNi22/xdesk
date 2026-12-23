@@ -25,24 +25,24 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>          // _hot, _cold, _nodiscard
-    #include "../platform/AvCodec.hpp"  // xdesk::platform::AvDecoder
-    #include "../net/WebSocket.hpp"     // xdesk::net::WebSocket
-    #include "../platform/H264.hpp"     // xdesk::platform::H264Decoder
-    #include "../net/Protocol.hpp"      // xdesk::net::ClientKind, xdesk::net::MouseButton
-    #include "UdpLink.hpp"              // xdesk::client::UdpLink
-    #include <QJsonObject>              // QJsonObject
-    #include <QJsonArray>               // QJsonArray
-    #include <QByteArray>               // QByteArray
-    #include <QObject>                  // QObject
-    #include <QString>                  // QString
-    #include <cstdint>                  // std::uint8_t
-    #include <QVector>                  // QVector
-    #include <QRectF>                   // QRectF
-    #include <QTimer>                   // QTimer
-    #include <QImage>                   // QImage
-    #include <QPoint>                   // QPoint
-    #include <QSet>                     // QSet
+    #include <utils/utils.hpp>       // _hot, _cold, _nodiscard
+    #include "../video/AvCodec.hpp"  // xdesk::platform::AvDecoder
+    #include "../net/WebSocket.hpp"  // xdesk::net::WebSocket
+    #include "../video/H264.hpp"     // xdesk::platform::H264Decoder
+    #include "../net/Protocol.hpp"   // xdesk::net::ClientKind, xdesk::net::MouseButton
+    #include "UdpLink.hpp"           // xdesk::client::UdpLink
+    #include <QJsonObject>           // QJsonObject
+    #include <QJsonArray>            // QJsonArray
+    #include <QByteArray>            // QByteArray
+    #include <QObject>               // QObject
+    #include <QString>               // QString
+    #include <cstdint>               // std::uint8_t
+    #include <QVector>               // QVector
+    #include <QRectF>                // QRectF
+    #include <QTimer>                // QTimer
+    #include <QImage>                // QImage
+    #include <QPoint>                // QPoint
+    #include <QSet>                  // QSet
 
 namespace xdesk::client { // namespace start
 //----------------------------------------------------------------//

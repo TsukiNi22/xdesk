@@ -23,7 +23,7 @@ File Description:
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/net/Datagram.hpp"
 #include "xdesk/net/Protocol.hpp"
-#include "xdesk/host/Lanes.hpp"
+#include "xdesk/host/stream/Lanes.hpp"
 #include <QJsonDocument>
 #include <QDateTime>
 #include <algorithm>

@@ -22,7 +22,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/platform/windows/SendInputInjector.hpp"
-#include "xdesk/platform/Keymap.hpp"
+#include "xdesk/desktop/input/Keymap.hpp"
 #include <optional>
 
 bool xdesk::platform::SendInputInjector::start(const QSize& screen)

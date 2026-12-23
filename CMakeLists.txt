@@ -152,13 +152,13 @@ set(SRC_SHARED
 
     ## Host (sub-part: host)
     src/xdesk/host/Session.cpp
-    src/xdesk/host/Stream.cpp
-    src/xdesk/host/FlowControl.cpp
-    src/xdesk/host/LanePolicy.cpp
+    src/xdesk/host/stream/Stream.cpp
+    src/xdesk/host/stream/FlowControl.cpp
+    src/xdesk/host/stream/LanePolicy.cpp
     src/xdesk/host/UdpServer.cpp
-    src/xdesk/host/Lanes.cpp
+    src/xdesk/host/stream/Lanes.cpp
     src/xdesk/host/Host.cpp
-    src/xdesk/host/Compress.cpp
+    src/xdesk/host/stream/Compress.cpp
     src/xdesk/host/Bench.cpp
 
     ## Client (sub-part: client)
@@ -166,16 +166,16 @@ set(SRC_SHARED
     src/xdesk/client/UdpLink.cpp
 
     ## Platform (sub-part: platform)
-    src/xdesk/platform/FrameEncoder.cpp
-    src/xdesk/platform/H264.cpp
-    src/xdesk/platform/AvCodec.cpp
-    src/xdesk/platform/VideoEncoder.cpp
-    src/xdesk/platform/ScreenCapture.cpp
-    src/xdesk/platform/QtCapture.cpp
-    src/xdesk/platform/InputInjector.cpp
-    src/xdesk/platform/Keymap.cpp
-    src/xdesk/platform/Terminal.cpp
-    src/xdesk/platform/Clipboard.cpp
+    src/xdesk/video/FrameEncoder.cpp
+    src/xdesk/video/H264.cpp
+    src/xdesk/video/AvCodec.cpp
+    src/xdesk/video/VideoEncoder.cpp
+    src/xdesk/desktop/capture/ScreenCapture.cpp
+    src/xdesk/desktop/capture/QtCapture.cpp
+    src/xdesk/desktop/input/InputInjector.cpp
+    src/xdesk/desktop/input/Keymap.cpp
+    src/xdesk/desktop/terminal/Terminal.cpp
+    src/xdesk/desktop/Clipboard.cpp
 
     ## Interface (sub-part: ui)
     src/xdesk/ui/Ui.cpp
@@ -236,14 +236,14 @@ set(HDR_MOC
     ${CMAKE_SOURCE_DIR}/include/xdesk/core/AuditLog.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/host/Host.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/host/Session.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/host/Stream.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/host/stream/Stream.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/host/UdpServer.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/host/Lanes.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/host/stream/Lanes.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/net/Exposure.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/net/Server.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/net/WebSocket.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/platform/ITerminal.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/platform/Clipboard.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/desktop/terminal/ITerminal.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/desktop/Clipboard.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/security/DeviceRegistry.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/security/IntegrityGuard.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/security/PairingCode.hpp

@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/platform/linux/KeyPlan.hpp"
-#include "xdesk/platform/Keymap.hpp"
+#include "xdesk/desktop/input/Keymap.hpp"
 #include <linux/input.h>
 #include <QHash>
 

@@ -25,7 +25,7 @@ File Description:
 #include "xdesk/net/Datagram.hpp"
 #include "xdesk/net/Protocol.hpp"
 #include "xdesk/net/Server.hpp"
-#include "xdesk/host/Lanes.hpp"
+#include "xdesk/host/stream/Lanes.hpp"
 #include <QSslConfiguration>
 #include <QCoreApplication>
 #include <QJsonDocument>

@@ -17,7 +17,7 @@ File Description:
 ##  Sockets of the video against simulated paths (one connection the limit, the link the limit, recovery)
 \**************************************************************/
 
-#include "xdesk/host/LanePolicy.hpp"
+#include "xdesk/host/stream/LanePolicy.hpp"
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <cstdint>

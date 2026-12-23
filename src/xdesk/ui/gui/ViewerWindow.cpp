@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/ViewerWindow.hpp"
-#include "xdesk/platform/Keymap.hpp"
+#include "xdesk/desktop/input/Keymap.hpp"
 #include "xdesk/net/Exposure.hpp"
 #include "xdesk/ui/gui/Theme.hpp"
 #include <QJsonDocument>

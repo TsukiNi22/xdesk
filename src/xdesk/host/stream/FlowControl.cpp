@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/host/FlowControl.hpp"
+#include "xdesk/host/stream/FlowControl.hpp"
 #include <algorithm>
 #include <cmath>
 

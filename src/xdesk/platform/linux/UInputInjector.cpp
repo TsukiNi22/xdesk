@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/platform/linux/UInputInjector.hpp"
-#include "xdesk/platform/Keymap.hpp"
+#include "xdesk/desktop/input/Keymap.hpp"
 #include <linux/uinput.h>
 #include <sys/ioctl.h>
 #include <algorithm>

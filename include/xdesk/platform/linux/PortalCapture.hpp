@@ -25,14 +25,14 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>              // _hot, _cold, _nodiscard
-    #include "../IScreenCapture.hpp"        // xdesk::platform::IScreenCapture
-    #include <QElapsedTimer>                // QElapsedTimer
-    #include <QString>                      // QString
-    #include <QImage>                       // QImage
-    #include <QPoint>                       // QPoint
-    #include <memory>                       // std::unique_ptr
-    #include <QSize>                        // QSize
+    #include <utils/utils.hpp>                                 // _hot, _cold, _nodiscard
+    #include "../../desktop/capture/IScreenCapture.hpp"        // xdesk::platform::IScreenCapture
+    #include <QElapsedTimer>                                   // QElapsedTimer
+    #include <QString>                                         // QString
+    #include <QImage>                                          // QImage
+    #include <QPoint>                                          // QPoint
+    #include <memory>                                          // std::unique_ptr
+    #include <QSize>                                           // QSize
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//

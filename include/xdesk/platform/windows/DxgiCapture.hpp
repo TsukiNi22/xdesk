@@ -29,7 +29,7 @@ File Description:
     #include <dxgi1_2.h>                // IDXGIOutputDuplication
     #define _Attribute
     #include <utils/utils.hpp>              // _hot, _cold, _nodiscard
-    #include "../IScreenCapture.hpp"        // xdesk::platform::IScreenCapture
+    #include "../../desktop/capture/IScreenCapture.hpp"        // xdesk::platform::IScreenCapture
     #include <QString>                      // QString
     #include <QImage>                       // QImage
 

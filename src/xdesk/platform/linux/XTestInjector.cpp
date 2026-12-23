@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/platform/linux/XTestInjector.hpp"
-#include "xdesk/platform/Keymap.hpp"
+#include "xdesk/desktop/input/Keymap.hpp"
 #include <X11/extensions/XTest.h>
 #include <X11/XKBlib.h>
 #include <X11/Xlib.h>

@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/host/Compress.hpp"
+#include "xdesk/host/stream/Compress.hpp"
 #include <QLibrary>
 #include <QtEndian>
 #include <cstddef>

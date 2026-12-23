@@ -59,15 +59,15 @@ set(SRC
 
     ## Host (sub-part: host)
     xdesk/host/Host.cpp
-    xdesk/host/PointerTrack.cpp
-    xdesk/host/FlowControl.cpp
-    xdesk/host/LanePolicy.cpp
-    xdesk/host/Lanes.cpp
+    xdesk/host/stream/PointerTrack.cpp
+    xdesk/host/stream/FlowControl.cpp
+    xdesk/host/stream/LanePolicy.cpp
+    xdesk/host/stream/Lanes.cpp
 
     ## Platform (sub-part: platform)
-    xdesk/platform/FrameEncoder.cpp
-    xdesk/platform/H264.cpp
-    xdesk/platform/AvCodec.cpp
+    xdesk/video/FrameEncoder.cpp
+    xdesk/video/H264.cpp
+    xdesk/video/AvCodec.cpp
 
     ## User interface (sub-part: ui)
     xdesk/ui/tty/Ansi.cpp
@@ -77,8 +77,8 @@ set(SRC
 if(UNIX AND NOT APPLE)
     list(APPEND SRC
         ## Platform (sub-part: platform)
-        xdesk/platform/XkbLayout.cpp
-        xdesk/platform/KeyPlan.cpp
+        xdesk/platform/linux/XkbLayout.cpp
+        xdesk/platform/linux/KeyPlan.cpp
     )
 endif()
 add_executable(${TARGET} ${SRC} ${SRC_PROJECT})

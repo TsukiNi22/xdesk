@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/host/LanePolicy.hpp"
+#include "xdesk/host/stream/LanePolicy.hpp"
 #include <algorithm>
 
 void xdesk::host::LanePolicy::reset(void)

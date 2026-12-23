@@ -20,11 +20,11 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/FrameEncoder.hpp"
+#include "xdesk/video/FrameEncoder.hpp"
 #include "xdesk/security/Certificate.hpp"
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/client/Client.hpp"
-#include "xdesk/host/Compress.hpp"
+#include "xdesk/host/stream/Compress.hpp"
 #include "xdesk/core/Config.hpp"
 #include <QSslConfiguration>
 #include <QJsonDocument>

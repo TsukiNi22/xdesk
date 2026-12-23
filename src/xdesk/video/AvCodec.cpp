@@ -20,9 +20,9 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/FrameEncoder.hpp"
-#include "xdesk/platform/AvCodec.hpp"
-#include "xdesk/platform/H264.hpp"
+#include "xdesk/video/FrameEncoder.hpp"
+#include "xdesk/video/AvCodec.hpp"
+#include "xdesk/video/H264.hpp"
 #include <QCoreApplication>
 #include <algorithm>
 #include <QElapsedTimer>

@@ -20,8 +20,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/platform/FrameEncoder.hpp"
-#include "xdesk/platform/H264.hpp"
+#include "xdesk/video/FrameEncoder.hpp"
+#include "xdesk/video/H264.hpp"
 #include <QCoreApplication>
 #include <wels/codec_api.h>
 #include <QStringList>

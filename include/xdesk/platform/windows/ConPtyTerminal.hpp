@@ -30,7 +30,7 @@ File Description:
     #include <windows.h> // xstyle: ignore CPP-INCLUDE-ORDER (Windows headers before libutils: _unused clash)
     #define _Attribute
     #include <utils/utils.hpp>          // _hot, _cold, _nodiscard
-    #include "../ITerminal.hpp"         // xdesk::platform::ITerminal
+    #include "../../desktop/terminal/ITerminal.hpp"         // xdesk::platform::ITerminal
     #include <QThread>                  // QThread
     #include <QString>                  // QString
     #include <atomic>                   // std::atomic

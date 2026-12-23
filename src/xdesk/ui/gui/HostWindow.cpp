@@ -25,8 +25,8 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/HostWindow.hpp"
 #include "xdesk/security/Crypto.hpp"
-#include "xdesk/platform/AvCodec.hpp"
-#include "xdesk/platform/H264.hpp"
+#include "xdesk/video/AvCodec.hpp"
+#include "xdesk/video/H264.hpp"
 #include "xdesk/ui/gui/Theme.hpp"
 #include <qrcodegen/qrcodegen.hpp>
 #include <QDesktopServices>

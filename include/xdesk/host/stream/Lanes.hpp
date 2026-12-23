@@ -25,19 +25,19 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>      // _hot, _cold, _nodiscard
-    #include "../net/WebSocket.hpp" // xdesk::net::WebSocket
-    #include "LanePolicy.hpp"       // xdesk::host::LanePolicy
-    #include <QJsonObject>          // QJsonObject
-    #include <QByteArray>           // QByteArray
-    #include <QPointer>             // QPointer
-    #include <QObject>              // QObject
-    #include <QString>              // QString
-    #include <cstdint>              // std::uint32_t, std::int64_t
-    #include <QTimer>               // QTimer
-    #include <QHash>                // QHash
-    #include <QPair>                // QPair
-    #include <QList>                // QList
+    #include <utils/utils.hpp>         // _hot, _cold, _nodiscard
+    #include "../../net/WebSocket.hpp" // xdesk::net::WebSocket
+    #include "LanePolicy.hpp"          // xdesk::host::LanePolicy
+    #include <QJsonObject>             // QJsonObject
+    #include <QByteArray>              // QByteArray
+    #include <QPointer>                // QPointer
+    #include <QObject>                 // QObject
+    #include <QString>                 // QString
+    #include <cstdint>                 // std::uint32_t, std::int64_t
+    #include <QTimer>                  // QTimer
+    #include <QHash>                   // QHash
+    #include <QPair>                   // QPair
+    #include <QList>                   // QList
 
     //----------------------------------------------------------------//
     /* DEFINE */

@@ -17,7 +17,7 @@ File Description:
 ##  Frames in flight and quality against simulated links (ping, bandwidth, queue)
 \**************************************************************/
 
-#include "xdesk/host/FlowControl.hpp"
+#include "xdesk/host/stream/FlowControl.hpp"
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <cstdint>

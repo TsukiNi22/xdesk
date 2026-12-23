@@ -25,21 +25,21 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>                      // _hot, _cold, _nodiscard
-    #include "../platform/IScreenCapture.hpp"       // xdesk::platform::IScreenCapture
-    #include "../platform/FrameEncoder.hpp"         // xdesk::platform::FrameEncoder
-    #include "FlowControl.hpp"                      // xdesk::host::FlowControl
-    #include <QByteArray>                           // QByteArray
-    #include <algorithm>                            // std::max
-    #include <QObject>                              // QObject
-    #include <QString>                              // QString
-    #include <cstdint>                              // std::uint32_t
-    #include <QTimer>                               // QTimer
-    #include <QPoint>                               // QPoint
-    #include <memory>                               // std::unique_ptr
-    #include <QSize>                                // QSize
-    #include <QRectF>                               // QRectF
-    #include <QHash>                                // QHash
+    #include <utils/utils.hpp>                                // _hot, _cold, _nodiscard
+    #include "../../desktop/capture/IScreenCapture.hpp"       // xdesk::platform::IScreenCapture
+    #include "../../video/FrameEncoder.hpp"                   // xdesk::platform::FrameEncoder
+    #include "FlowControl.hpp"                                // xdesk::host::FlowControl
+    #include <QByteArray>                                     // QByteArray
+    #include <algorithm>                                      // std::max
+    #include <QObject>                                        // QObject
+    #include <QString>                                        // QString
+    #include <cstdint>                                        // std::uint32_t
+    #include <QTimer>                                         // QTimer
+    #include <QPoint>                                         // QPoint
+    #include <memory>                                         // std::unique_ptr
+    #include <QSize>                                          // QSize
+    #include <QRectF>                                         // QRectF
+    #include <QHash>                                          // QHash
 
 namespace xdesk::host { // namespace start
 //----------------------------------------------------------------//
