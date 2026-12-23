@@ -86,11 +86,6 @@ void xdesk::security::IntegrityGuard::rehash_(void)
     }
 }
 
-void xdesk::security::IntegrityGuard::beginTrustedWrite(void)
-{
-    this->_paused = true;
-}
-
 void xdesk::security::IntegrityGuard::endTrustedWrite(void)
 {
     // Hashes taken now: the queued watcher events of the write will see no difference
@@ -124,16 +119,6 @@ bool xdesk::security::IntegrityGuard::checkCommand(const QString& session, const
     if (trimmed.isEmpty() || !this->mentionsProtected_(trimmed)) return false;
     emit this->tamper(session, "Command touching xdesk typed in a remote terminal: " + trimmed.left(200));
     return true;
-}
-
-void xdesk::security::IntegrityGuard::addTerminal(const QString& session, const qint64 pid)
-{
-    this->_roots.insert(session + "#" + QString::number(pid), pid);
-}
-
-void xdesk::security::IntegrityGuard::removeTerminal(const QString& session, const qint64 pid)
-{
-    this->_roots.remove(session + "#" + QString::number(pid));
 }
 
 void xdesk::security::IntegrityGuard::scanProcesses_(void)

@@ -28,8 +28,8 @@ File Description:
     #include <utils/utils.hpp>       // _hot, _cold, _nodiscard
     #include "../video/AvCodec.hpp"  // xdesk::platform::AvDecoder
     #include "../net/WebSocket.hpp"  // xdesk::net::WebSocket
-    #include "../video/H264.hpp"     // xdesk::platform::H264Decoder
     #include "../net/Protocol.hpp"   // xdesk::net::ClientKind, xdesk::net::MouseButton
+    #include "../video/H264.hpp"     // xdesk::platform::H264Decoder
     #include "UdpLink.hpp"           // xdesk::client::UdpLink
     #include <QJsonObject>           // QJsonObject
     #include <QJsonArray>            // QJsonArray
@@ -142,9 +142,6 @@ class Client: public QObject {
         void resizeTerminal(const std::uint8_t id, const int cols, const int rows);
         void closeTerminal(const std::uint8_t id);
 
-        /* known hosts */
-        _cold _nodiscard static QString knownHostsPath(void);
-
         // ------------ Function ---------- //
         /* getter */
         _cold _nodiscard inline bool overUdp(void) const                   {return this->_udp.isActive();}; // the video comes over udp
@@ -156,6 +153,7 @@ class Client: public QObject {
         _cold _nodiscard inline QSize hostScreen(void) const               {return this->_hostScreen;};
         _cold _nodiscard inline int latency(void) const                    {return this->_latency;};
         _cold _nodiscard inline const Options& options(void) const         {return this->_options;};
+        _cold _nodiscard static inline QString knownHostsPath(void)        {return core::Config::configDir() + "/known_hosts.json";};
 
         // ---------- Constructor --------- //
         explicit Client(QObject* parent = nullptr);

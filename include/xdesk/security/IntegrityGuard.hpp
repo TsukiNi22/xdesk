@@ -70,15 +70,17 @@ class IntegrityGuard: public QObject {
         // ---------- Pre-Function -------- //
         void start(const QStringList& files, const QStringList& dirs, const QString& markerPath);
         void harden(void); // process hardening (see above)
-        void beginTrustedWrite(void); // the host writes its own files: no alert
         void endTrustedWrite(void); // re-hash
-        void addTerminal(const QString& session, const qint64 pid);
-        void removeTerminal(const QString& session, const qint64 pid);
         _hot _nodiscard bool checkCommand(const QString& session, const QString& line); // true = suspicious (emits tamper)
         void writeMarker(const QStringList& sessions); // sessions alive (with control / terminal)
         _cold _nodiscard QStringList previousCrashSessions(void) const; // sessions of an unclean stop
         _cold _nodiscard QStringList busyTerminals(void) const; // sessions whose terminal runs a command right now (not only its idle shell)
         _cold _nodiscard static bool isInsideRemoteSession(void); // this process descends from an xdesk terminal
+
+        // ------------ Function ---------- //
+        inline void beginTrustedWrite(void)                                  {this->_paused = true;}; // the host writes its own files: no alert
+        inline void addTerminal(const QString& session, const qint64 pid)    {this->_roots.insert(session + "#" + QString::number(pid), pid);};
+        inline void removeTerminal(const QString& session, const qint64 pid) {this->_roots.remove(session + "#" + QString::number(pid));};
 
         // ---------- Constructor --------- //
         explicit IntegrityGuard(QObject* parent = nullptr);

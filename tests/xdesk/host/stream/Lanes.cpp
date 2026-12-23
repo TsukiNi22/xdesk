@@ -20,12 +20,12 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/security/Certificate.hpp"
+#include "xdesk/host/stream/Lanes.hpp"
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/net/WebSocket.hpp"
 #include "xdesk/net/Datagram.hpp"
 #include "xdesk/net/Protocol.hpp"
 #include "xdesk/net/Server.hpp"
-#include "xdesk/host/stream/Lanes.hpp"
 #include <QSslConfiguration>
 #include <QCoreApplication>
 #include <QJsonDocument>
@@ -142,7 +142,7 @@ TEST(Lanes, JoinedSocketsCarryFramesAndTheirAcks)
     int onMain = 0;
     for (std::uint32_t id = 10; id < 16; ++id) {
         onMain += !host.lanes->sendFrame("s1", frame(id), 0);
-        wait_for([]() {return false;}, 30); // written to the network
+        (void)wait_for([]() {return false;}, 30); // written to the network
     }
     EXPECT_GE(onMain, 1);
     EXPECT_LE(onMain, 3);
@@ -157,7 +157,7 @@ TEST(Lanes, SocketsWithoutTheTokenAreRefused)
     bool closed = false;
 
     ASSERT_TRUE(wait_for([&host]() {return host.lanes->describe("s1").isEmpty();}, 100));
-    wait_for([]() {return false;}, 400); // the 3 sockets are announced
+    (void)wait_for([]() {return false;}, 400); // the 3 sockets are announced
     xdesk::net::WebSocket* ws = host.open(1, QString::fromLatin1(xdesk::security::random_bytes(32).toBase64()));
     QObject::connect(ws, &xdesk::net::WebSocket::closed, ws, [&closed]() {closed = true;});
     EXPECT_TRUE(wait_for([&closed]() {return closed;}, 5000));

@@ -17,6 +17,8 @@ File Description:
 ##  Cell canvas of the terminal views
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (the terminal escapes are the subject of this file)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/tty/ansi/Ansi.hpp"

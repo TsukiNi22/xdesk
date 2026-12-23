@@ -56,11 +56,13 @@ class UInputInjector final: public IInputInjector {
 
         // ---------- Pre-Function -------- //
         _hot void emit_(const int fd, const int type, const int code, const int value);
-        _hot void sync_(const int fd);
         _hot void keyEvdev_(const int evdev, const bool down);
         _hot void button_(const int code, const bool down); // BTN_*
         _hot void write_(const KeyTap& tap); // its events, each with its SYN_REPORT
         _hot void pace_(void); // one tap of the pacer, the timer stopped once it is empty
+
+        // ------------ Function ---------- //
+        _hot inline void sync_(const int fd) {this->emit_(fd, EV_SYN, SYN_REPORT, 0);};
 
     public:
         // ---------- Pre-Function -------- //

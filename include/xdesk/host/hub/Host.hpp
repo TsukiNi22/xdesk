@@ -26,22 +26,22 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>                                  // _hot, _cold, _nodiscard
+    #include "../../desktop/input/IInputInjector.hpp"           // xdesk::platform::IInputInjector
+    #include "../../desktop/terminal/ITerminal.hpp"             // xdesk::platform::ITerminal
     #include "../../security/IntegrityGuard.hpp"                // xdesk::security::IntegrityGuard
     #include "../../security/DeviceRegistry.hpp"                // xdesk::security::DeviceRegistry
-    #include "../../desktop/input/IInputInjector.hpp"           // xdesk::platform::IInputInjector
     #include "../../security/PairingCode.hpp"                   // xdesk::security::PairingCode
     #include "../../security/Certificate.hpp"                   // xdesk::security::Certificate
-    #include "../../desktop/terminal/ITerminal.hpp"             // xdesk::platform::ITerminal
     #include "../../desktop/Clipboard.hpp"                      // xdesk::platform::Clipboard
+    #include "../stream/PointerTrack.hpp"                       // xdesk::host::PointerTrack
     #include "../../core/AuditLog.hpp"                          // xdesk::core::AuditLog
     #include "../../net/Exposure.hpp"                           // xdesk::net::Exposure
     #include "../../core/Config.hpp"                            // xdesk::core::Config
     #include "../../net/Server.hpp"                             // xdesk::net::Server
-    #include "../stream/PointerTrack.hpp"                       // xdesk::host::PointerTrack
-    #include "../UdpServer.hpp"                                 // xdesk::host::UdpServer
-    #include "../Session.hpp"                                   // xdesk::host::Session, Permissions
     #include "../stream/Stream.hpp"                             // xdesk::host::Stream
     #include "../stream/Lanes.hpp"                              // xdesk::host::Lanes
+    #include "../UdpServer.hpp"                                 // xdesk::host::UdpServer
+    #include "../Session.hpp"                                   // xdesk::host::Session, Permissions
     #include <QSslConfiguration>                                // QSslConfiguration
     #include <QStringList>                                      // QStringList
     #include <QJsonObject>                                      // QJsonObject
@@ -156,8 +156,6 @@ class Host: public QObject {
         void setSharing(const bool share); // server + exposure + capture on / off, the app keeps running (throws Network)
 
         /* sessions */
-        _cold _nodiscard QList<Session*> sessions(void) const;
-        _cold _nodiscard Session* session(const QString& id) const;
         void approve(const QString& id, const bool accepted, const bool trust = false); // pending session
         void kick(const QString& id, const QString& reason = "Disconnected by the host");
         void ban(const QString& id, const QString& reason = "Banned by the host"); // device + address
@@ -197,6 +195,8 @@ class Host: public QObject {
         _cold _nodiscard inline const QString& focusRequest(void) const              {return this->_focusRequest;};
         _cold _nodiscard inline qint64 focusDeadline(void) const                     {return this->_focusDeadline;};
         _cold _nodiscard inline const QString& focusOverride(void) const             {return this->_focusOverride;};
+        _cold _nodiscard inline QList<Session*> sessions(void) const                 {return this->_sessions.values();};
+        _cold _nodiscard inline Session* session(const QString& id) const            {return this->_sessions.value(id);};
 
         // ------------ Operator ---------- //
         Host& operator=(const Host& other) = delete;

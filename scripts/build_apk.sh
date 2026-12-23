@@ -19,19 +19,19 @@ KEYSTORE="${XDESK_KEYSTORE:-$APP/release.jks}"
 die() { echo "build_apk: $*" >&2; exit 1; }
 
 # Tools
-[ -d "$SDK" ] || die "Android SDK not found ($SDK): set ANDROID_HOME"
+[[ -d "$SDK" ]] || die "Android SDK not found ($SDK): set ANDROID_HOME"
 TOOLS_VERSION="${XDESK_BUILD_TOOLS:-$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -1)}"
 TOOLS="$SDK/build-tools/$TOOLS_VERSION"
 PLATFORM="${XDESK_PLATFORM:-$(find "$SDK/platforms" -mindepth 1 -maxdepth 1 -regex '.*/android-[0-9]+' -printf '%f\n' | sort -V | tail -1)}"
 ANDROID_JAR="$SDK/platforms/$PLATFORM/android.jar"
-[ -x "$TOOLS/aapt2" ] || die "aapt2 missing in $TOOLS"
-[ -f "$ANDROID_JAR" ] || die "android.jar missing ($ANDROID_JAR)"
+[[ -x "$TOOLS/aapt2" ]] || die "aapt2 missing in $TOOLS"
+[[ -f "$ANDROID_JAR" ]] || die "android.jar missing ($ANDROID_JAR)"
 for tool in javac keytool zip; do command -v "$tool" > /dev/null || die "$tool is required"; done
 
 # Version: project(... VERSION x.y.z) of the CMakeLists + the build number (commits): x.y.z.n, code = (x * 10000 + y * 100 + z) * 1000 + n
 # (the build number lets the phones see a new apk of the same version as an update)
 VERSION="$(sed -n 's/^project([^)]*VERSION \([0-9][0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt" | head -1)"
-[ -n "$VERSION" ] || die "version not found in CMakeLists.txt"
+[[ -n "$VERSION" ]] || die "version not found in CMakeLists.txt"
 IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
 BUILD_NUMBER="$(git -C "$ROOT" rev-list --count HEAD 2> /dev/null || echo 0)"
 CODE=$(( (${MAJOR:-0} * 10000 + ${MINOR:-0} * 100 + ${PATCH:-0}) * 1000 + BUILD_NUMBER ))
@@ -61,7 +61,7 @@ find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
 
 # Align + sign (local key generated once, never committed; the CI gives its own)
 "$TOOLS/zipalign" -p -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
-if [ ! -f "$KEYSTORE" ]; then
+if [[ ! -f "$KEYSTORE" ]]; then
     echo "build_apk: generating the signing key $KEYSTORE"
     keytool -genkeypair -keystore "$KEYSTORE" -storepass "$PASS" -keypass "$PASS" -alias xdesk \
         -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -validity 10000 -dname "CN=xdesk" > /dev/null

@@ -25,9 +25,9 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp> // _hot, _nodiscard
-    #include <QByteArray>    // QByteArray
-    #include <cstdint>       // std::uint32_t, std::uint64_t
-    #include <QImage>        // QImage
+    #include <QByteArray>      // QByteArray
+    #include <cstdint>         // std::uint32_t, std::uint64_t
+    #include <QImage>          // QImage
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//

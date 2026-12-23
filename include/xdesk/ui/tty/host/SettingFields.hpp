@@ -23,9 +23,9 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
 
-    #include "../../../core/Config.hpp" // xdesk::core::Settings
     #define _Attribute
     #include <utils/utils.hpp>          // _nodiscard
+    #include "../../../core/Config.hpp" // xdesk::core::Settings
     #include <functional>               // std::function
     #include <QVariant>                 // QVariant
     #include <QString>                  // QString

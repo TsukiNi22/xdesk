@@ -18,7 +18,7 @@ DIST="$ROOT/dist/xdesk-windows-x64"
 OBJDUMP="${OBJDUMP:-x86_64-w64-mingw32-objdump}"
 
 die() { echo "bundle_windows: $*" >&2; exit 1; }
-[ -d "$SYSROOT/bin" ] || die "MinGW sysroot not found ($SYSROOT)"
+[[ -d "$SYSROOT/bin" ]] || die "MinGW sysroot not found ($SYSROOT)"
 for pkg in mingw64-qt6-qtbase mingw64-openssl mingw64-libjpeg-turbo mingw64-libutils; do
     rpm -q "$pkg" > /dev/null 2>&1 || die "missing $pkg: sudo dnf install mingw64-gcc-c++ mingw64-qt6-qtbase mingw64-openssl mingw64-libjpeg-turbo (+ mingw64-libutils from the libutils mirror)"
 done
@@ -27,7 +27,7 @@ done
 cmake -S "$ROOT" -B "$BUILD" -DCMAKE_TOOLCHAIN_FILE="$ROOT/cmake/toolchain/mingw-w64.cmake" -DCMAKE_BUILD_TYPE=Optimized \
     -DQt6_DIR="$SYSROOT/lib/cmake/Qt6" -DCMAKE_PREFIX_PATH="$SYSROOT"
 cmake --build "$BUILD" --parallel
-[ -f "$ROOT/xdesk.exe" ] || die "xdesk.exe not built"
+[[ -f "$ROOT/xdesk.exe" ]] || die "xdesk.exe not built"
 
 # The exe, the Qt plugins it loads at run time, then every dll they import (recursively, from the sysroot)
 rm -rf "$DIST"
@@ -40,13 +40,13 @@ cp "$QT_PLUGINS"/styles/*.dll "$DIST/styles/" 2> /dev/null || true
 cp "$QT_PLUGINS/imageformats/qjpeg.dll" "$DIST/imageformats/" 2> /dev/null || true
 declare -A seen=()
 queue=("$DIST/xdesk.exe" "$DIST"/platforms/*.dll "$DIST"/tls/*.dll)
-while [ ${#queue[@]} -gt 0 ]; do
+while [[ ${#queue[@]} -gt 0 ]]; do
     file="${queue[0]}"
     queue=("${queue[@]:1}")
     for dll in $("$OBJDUMP" -p "$file" | sed -n 's/^\s*DLL Name: //p'); do
-        [ -n "${seen[$dll]:-}" ] && continue
+        [[ -n "${seen[$dll]:-}" ]] && continue
         seen[$dll]=1
-        if [ -f "$SYSROOT/bin/$dll" ]; then
+        if [[ -f "$SYSROOT/bin/$dll" ]]; then
             cp "$SYSROOT/bin/$dll" "$DIST/"
             queue+=("$DIST/$dll")
         fi

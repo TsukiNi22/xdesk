@@ -78,10 +78,10 @@ class PortalCapture final: public IScreenCapture {
 
         // ------------ Function ---------- //
         /* getter */
-        _cold _nodiscard QSize size(void) const override    {return this->_size;};
+        _cold _nodiscard QSize size(void) const override          {return this->_size;};
         _cold _nodiscard bool cursorEmbedded(void) const override {return this->_screenshot || this->_cursorMode == 2;};
-        _cold _nodiscard QString name(void) const override  {return this->_screenshot ? "portal-screenshot" : "portal-pipewire";};
-        _cold _nodiscard QString error(void) const override {return this->_error;};
+        _cold _nodiscard QString name(void) const override        {return this->_screenshot ? "portal-screenshot" : "portal-pipewire";};
+        _cold _nodiscard QString error(void) const override       {return this->_error;};
 
         // ------------ Operator ---------- //
         PortalCapture& operator=(const PortalCapture& other) = delete;

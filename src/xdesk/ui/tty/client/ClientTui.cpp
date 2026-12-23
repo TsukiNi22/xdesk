@@ -17,6 +17,8 @@ File Description:
 ##  Terminal viewer: construction, tabs and remote terminals
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (the terminal escapes are the subject of this file)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/tty/client/ClientTui.hpp"

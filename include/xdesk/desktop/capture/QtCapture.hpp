@@ -50,7 +50,6 @@ class QtCapture final: public IScreenCapture {
     public:
         // ---------- Pre-Function -------- //
         _cold bool start(void) override;
-        _cold void stop(void) override;
         _hot _nodiscard QImage grab(void) override;
 
         // ------------ Function ---------- //
@@ -59,6 +58,7 @@ class QtCapture final: public IScreenCapture {
         _hot _nodiscard QPoint cursor(void) const override  {return this->_cursor;};
         _cold _nodiscard QString name(void) const override  {return "qt";};
         _cold _nodiscard QString error(void) const override {return this->_error;};
+        _cold void stop(void) override                      {this->_started = false;};
 
         // ---------- Constructor --------- //
         QtCapture() = default;

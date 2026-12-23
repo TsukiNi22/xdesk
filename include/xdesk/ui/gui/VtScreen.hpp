@@ -141,8 +141,10 @@ class VtScreen: public QObject {
         void eraseInDisplay_(const int mode);
         void clamp_(void);
         _nodiscard Line blankLine_(void) const;
-        _nodiscard QVector<Line>& screen_(void);
         _nodiscard static int charWidth_(const char32_t ch);
+
+        // ------------ Function ---------- //
+        _nodiscard inline QVector<Line>& screen_(void) {return this->_altActive ? this->_alt : this->_main;};
 
     public:
         // ---------- Pre-Function -------- //

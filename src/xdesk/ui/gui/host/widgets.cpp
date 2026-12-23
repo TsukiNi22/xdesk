@@ -20,8 +20,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/host/Widgets.hpp"
-#include "xdesk/net/Protocol.hpp"
 #include "xdesk/ui/gui/theme/Theme.hpp"
+#include "xdesk/net/Protocol.hpp"
 #include <qrcodegen/qrcodegen.hpp>
 #include <QHeaderView>
 #include <QHBoxLayout>
@@ -70,11 +70,6 @@ void xdesk::ui::gui::set_prop(QWidget* widget, const char* name, const QVariant&
     widget->setProperty(name, value);
     widget->style()->unpolish(widget);
     widget->style()->polish(widget);
-}
-
-void xdesk::ui::gui::set_tone(QLabel* label, const QString& tone)
-{
-    set_prop(label, "tone", tone);
 }
 
 // Card with a header strip (title in small capitals, actions on the right): the caller lays out the body
@@ -207,9 +202,4 @@ QString xdesk::ui::gui::endpoint_kind(const xdesk::net::Endpoint& e)
     if (e.label == "LAN") return "lan";
     if (e.label == "This PC") return "local";
     return "internet";
-}
-
-QString xdesk::ui::gui::endpoint_command(const xdesk::net::Endpoint& e)
-{
-    return "xdesk connect " + e.host + (e.port != XDESK_DEFAULT_PORT ? " -p " + QString::number(e.port) : "");
 }

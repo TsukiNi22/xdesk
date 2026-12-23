@@ -19,8 +19,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/ui/gui/theme/Theme.hpp"
 #include "xdesk/ui/gui/theme/Sheets.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include <QFontDatabase>
 #include <QStyleFactory>
 #include <QButtonGroup>
@@ -91,7 +91,7 @@ const xdesk::ui::gui::Palette& xdesk::ui::gui::Theme::palette(void)
     return current;
 }
 
-const QString& xdesk::ui::gui::Theme::setting(void)
+const QString& xdesk::ui::gui::Theme::setting(void) // xstyle: ignore CPP-SINGLE-STATEMENT (the setting is private to the file)
 {
     return currentSetting;
 }

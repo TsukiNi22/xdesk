@@ -98,14 +98,14 @@ class Server: public QObject {
     public:
         // ---------- Pre-Function -------- //
         void listen(const QString& address, const quint16 port, const QSslConfiguration& tls); // throws Network
-        void stop(void);
-        void setInfo(const std::function<QJsonObject(void)>& info);
-        void setFilter(const std::function<bool(const QHostAddress&)>& filter);
-        _cold _nodiscard quint16 port(void) const;
 
         // ------------ Function ---------- //
         /* setter */
         _cold inline void setNamedCertificate(const QString& name, const QSslConfiguration& tls) {this->_server.setNamed(name, tls);}; // served to the clients asking this name ("" = none)
+        inline void stop(void)                           {this->_server.close();};
+        inline void setInfo(const std::function<QJsonObject(void)>& info)                        {this->_info = info;};
+        inline void setFilter(const std::function<bool(const QHostAddress&)>& filter)            {this->_filter = filter;};
+        _cold _nodiscard inline quint16 port(void) const {return this->_server.serverPort();};
 
         // ---------- Constructor --------- //
         explicit Server(QObject* parent = nullptr);

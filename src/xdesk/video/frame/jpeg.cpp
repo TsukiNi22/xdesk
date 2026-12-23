@@ -21,11 +21,11 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/jpeg.hpp"
 #include <algorithm>
+#include <jpeglib.h> // after cstdio: it needs FILE
 #include <csetjmp>
 #include <cstdlib>
 #include <QImage>
 #include <cstdio>
-#include <jpeglib.h> // after cstdio: it needs FILE
 
 // libjpeg error manager: longjmp instead of exit()
 struct JpegError {
@@ -45,11 +45,6 @@ static void jpeg_silent(j_common_ptr)
 }
 
 // Bytes of a jpeg tile at this quality from its bytes at 70 (about x2 every 30 points of quality)
-double xdesk::platform::jpeg_cost(const double at70, const int quality)
-{
-    return at70 * std::exp2((quality - 70) / 30.0);
-}
-
 // Encode a rectangle of a RGB32 image (BGRX in memory), the output is malloc'ed by libjpeg (free() it)
 bool xdesk::platform::jpeg_encode_rect(const unsigned char* bits, const int stride, const int x, const int y, const int w, const int h, const int quality, unsigned char** out, unsigned long* outSize)
 {

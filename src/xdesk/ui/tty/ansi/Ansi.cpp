@@ -17,6 +17,8 @@ File Description:
 ##  Terminal escapes: colors, capabilities, keys, mouse and QR code
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (the terminal escapes are the subject of this file)
+
 #ifdef _WIN32
     #include <windows.h>
     #include <io.h>
@@ -29,21 +31,6 @@ File Description:
 #include <functional>
 #include <algorithm>
 #include <QHash>
-
-QByteArray xdesk::ui::tty::move(const int row, const int col)
-{
-    return "\x1b[" + QByteArray::number(row) + ";" + QByteArray::number(col) + "H";
-}
-
-QByteArray xdesk::ui::tty::fg(const QColor& color)
-{
-    return "\x1b[38;2;" + QByteArray::number(color.red()) + ";" + QByteArray::number(color.green()) + ";" + QByteArray::number(color.blue()) + "m";
-}
-
-QByteArray xdesk::ui::tty::bg(const QColor& color)
-{
-    return "\x1b[48;2;" + QByteArray::number(color.red()) + ";" + QByteArray::number(color.green()) + ";" + QByteArray::number(color.blue()) + "m";
-}
 
 QByteArray xdesk::ui::tty::reset(void)   {return "\x1b[0m";}
 QByteArray xdesk::ui::tty::bold(void)    {return "\x1b[1m";}

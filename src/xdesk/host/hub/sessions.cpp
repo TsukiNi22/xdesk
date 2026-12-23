@@ -51,16 +51,6 @@ void xdesk::host::Host::onClosed_(Session* session)
     this->updateMarker_();
 }
 
-QList<xdesk::host::Session*> xdesk::host::Host::sessions(void) const
-{
-    return this->_sessions.values();
-}
-
-xdesk::host::Session* xdesk::host::Host::session(const QString& id) const
-{
-    return this->_sessions.value(id);
-}
-
 void xdesk::host::Host::kick(const QString& id, const QString& reason)
 {
     Session* session = this->_sessions.value(id);

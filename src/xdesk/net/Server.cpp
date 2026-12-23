@@ -162,26 +162,6 @@ void xdesk::net::Server::listen(const QString& address, const quint16 port, cons
         throw utils::exception::ErrorException(utils::exception::ExternalCode::Network, "Cannot listen on " + address.toStdString() + ":" + std::to_string(port) + ": " + this->_server.errorString().toStdString());
 }
 
-void xdesk::net::Server::stop(void)
-{
-    this->_server.close();
-}
-
-void xdesk::net::Server::setInfo(const std::function<QJsonObject(void)>& info)
-{
-    this->_info = info;
-}
-
-void xdesk::net::Server::setFilter(const std::function<bool(const QHostAddress&)>& filter)
-{
-    this->_filter = filter;
-}
-
-quint16 xdesk::net::Server::port(void) const
-{
-    return this->_server.serverPort();
-}
-
 void xdesk::net::Server::onConnection_(void)
 {
     while (this->_server.hasPendingConnections()) {

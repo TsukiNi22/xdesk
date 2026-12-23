@@ -57,7 +57,7 @@ struct BenchResult {
 _cold _nodiscard QList<BenchNetwork> bench_networks(void); // lan, wifi, fiber wan, 4g, degraded, very bad
 _cold _nodiscard double bench_fps(const BenchResult& result, const BenchNetwork& network, const int cap = 60); // frames per second this way reaches on this network
 _cold _nodiscard double bench_latency(const BenchResult& result, const BenchNetwork& network); // ms from the capture to the screen of the viewer
-_cold _nodiscard QString bench_file(void); // <data>/bench.json: the measures of the last xdesk bench on this computer
+_cold _nodiscard inline QString bench_file(void) {return xdesk::core::Config::dataDir() + "/bench.json";}; // <data>/bench.json: the measures of the last xdesk bench on this computer
 // The video encoder of the last bench giving the most frames on this link (its large moves: drag + video scenes), "" = no bench / none fits
 _cold _nodiscard QString bench_best_encoder(const int height, const double mbits, const double rtt, const int codecs);
 // Runs the bench (heights: "1080", "2160", "1080,2160", "all"; frames per scene), prints the tables, saves them (bench_file), 0 = done

@@ -216,16 +216,6 @@ void xdesk::net::WebSocket::sendFrame_(const int opcode, const QByteArray& paylo
     this->_socket->write(frame);
 }
 
-void xdesk::net::WebSocket::sendText(const QString& text)
-{
-    if (this->isOpen()) this->sendFrame_(OP_TEXT, text.toUtf8());
-}
-
-void xdesk::net::WebSocket::sendBinary(const QByteArray& data)
-{
-    if (this->isOpen()) this->sendFrame_(OP_BINARY, data);
-}
-
 void xdesk::net::WebSocket::close(const int code, const QString& reason)
 {
     QByteArray payload;
@@ -245,19 +235,4 @@ void xdesk::net::WebSocket::abort(void)
 {
     this->_closing = true;
     if (this->_socket) this->_socket->abort();
-}
-
-QHostAddress xdesk::net::WebSocket::peerAddress(void) const
-{
-    return this->_socket ? this->_socket->peerAddress() : QHostAddress();
-}
-
-qint64 xdesk::net::WebSocket::pendingBytes(void) const
-{
-    return this->_socket ? this->_socket->bytesToWrite() + this->_socket->encryptedBytesToWrite() : 0;
-}
-
-QSslSocket* xdesk::net::WebSocket::socket(void) const
-{
-    return this->_socket;
 }

@@ -20,8 +20,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/viewer/ViewerWindow.hpp"
-#include "xdesk/net/Exposure.hpp"
 #include "xdesk/ui/gui/theme/Theme.hpp"
+#include "xdesk/net/Exposure.hpp"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QHBoxLayout>

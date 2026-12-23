@@ -19,8 +19,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/ui/tty/host/HostTui.hpp"
 #include "xdesk/ui/tty/host/SettingFields.hpp"
+#include "xdesk/ui/tty/host/HostTui.hpp"
 #include "xdesk/ui/tty/ansi/Paint.hpp"
 #include "xdesk/core/Config.hpp"
 #include <algorithm>
@@ -124,7 +124,7 @@ void xdesk::ui::tty::HostTui::drawSettings_(const QRect& area)
             if (height < 3) continue;
             const QRect inside = this->card_(QRect(x, columnY[column], half, height), section);
             for (int i = 0; i < indexes.size() && inside.top() + i <= inside.bottom(); ++i)
-                row(indexes[i], inside.left(), inside.top() + i, inside.width());
+                (void)row(indexes[i], inside.left(), inside.top() + i, inside.width());
             columnY[column] += height + 1;
         }
     } else {
@@ -150,7 +150,7 @@ void xdesk::ui::tty::HostTui::drawSettings_(const QRect& area)
                 this->_canvas.fill(QRect(end, y, w - end - 2, 1), st(BORDER), U'─');
                 continue;
             }
-            row(index, 4, y, w - 8);
+            (void)row(index, 4, y, w - 8);
         }
     }
 

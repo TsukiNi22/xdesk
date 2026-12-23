@@ -24,14 +24,14 @@ File Description:
     /* INCLUDE */
 
     /* type */
-    #include <windows.h> // xstyle: ignore CPP-INCLUDE-ORDER (Windows headers before libutils: _unused clash)
+    #include <windows.h>                // xstyle: ignore CPP-INCLUDE-ORDER (Windows headers before libutils: _unused clash)
     #include <d3d11.h>                  // ID3D11Device, ID3D11Texture2D
     #include <dxgi1_2.h>                // IDXGIOutputDuplication
     #define _Attribute
-    #include <utils/utils.hpp>              // _hot, _cold, _nodiscard
+    #include <utils/utils.hpp>                                 // _hot, _cold, _nodiscard
     #include "../../desktop/capture/IScreenCapture.hpp"        // xdesk::platform::IScreenCapture
-    #include <QString>                      // QString
-    #include <QImage>                       // QImage
+    #include <QString>                                         // QString
+    #include <QImage>                                          // QImage
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//
@@ -55,15 +55,15 @@ class DxgiCapture final: public IScreenCapture {
     public:
         // ---------- Pre-Function -------- //
         _cold bool start(void) override;
-        _cold void stop(void) override;
         _hot _nodiscard QImage grab(void) override;
-        _cold _nodiscard QSize size(void) const override;
         _hot _nodiscard QPoint cursor(void) const override;
 
         // ------------ Function ---------- //
         /* getter */
         _cold _nodiscard QString name(void) const override  {return "dxgi";};
         _cold _nodiscard QString error(void) const override {return this->_error;};
+        _cold void stop(void) override                      {this->close_();};
+        _cold _nodiscard QSize size(void) const override    {return this->_size;};
 
         // ---------- Constructor --------- //
         DxgiCapture() = default;

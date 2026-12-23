@@ -51,15 +51,15 @@ class PairingCode: public QObject {
         // ---------- Pre-Function -------- //
         void rotate(void); // new code + salt, emit changed
         void configure(const int length, const int lifetime); // rotate with the new settings
-        _cold _nodiscard bool checkPlain(const QString& code) const; // web clients (code sent inside TLS)
-        _cold _nodiscard bool checkProof(const QByteArray& transcript, const QByteArray& proof) const; // native clients: HMAC(argon2id(code), transcript)
-        _cold _nodiscard QByteArray serverProof(const QByteArray& transcript) const; // proves to the client that the host knows the code
         _cold _nodiscard QString display(void) const; // "K7F-29Q-XM4"
         _cold _nodiscard int secondsLeft(void) const; // -1 = no expiry
 
         // ------------ Function ---------- //
         /* getter */
-        _cold _nodiscard inline const QByteArray& salt(void) const {return this->_salt;};
+        _cold _nodiscard inline const QByteArray& salt(void) const                                           {return this->_salt;};
+        _cold _nodiscard inline bool checkPlain(const QString& code) const                                   {return constant_equal(normalize_code(code).toUtf8(), this->_code.toUtf8());}; // web clients (code sent inside TLS)
+        _cold _nodiscard inline bool checkProof(const QByteArray& transcript, const QByteArray& proof) const {return constant_equal(hmac_sha256(this->_key, transcript), proof);}; // native clients: HMAC(argon2id(code), transcript)
+        _cold _nodiscard inline QByteArray serverProof(const QByteArray& transcript) const                   {return hmac_sha256(this->_key, transcript);}; // proves to the client that the host knows the code
 
         // ---------- Constructor --------- //
         explicit PairingCode(QObject* parent = nullptr);

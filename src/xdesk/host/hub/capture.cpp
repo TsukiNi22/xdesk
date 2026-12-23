@@ -21,8 +21,8 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xdesk/video/AvCodec.hpp"
-#include "xdesk/video/H264.hpp"
 #include "xdesk/host/hub/Host.hpp"
+#include "xdesk/video/H264.hpp"
 #include <QEventLoop>
 #include <algorithm>
 #include <QBuffer>

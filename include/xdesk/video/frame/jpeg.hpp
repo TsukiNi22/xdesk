@@ -25,7 +25,7 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp> // _hot, _nodiscard
-    #include <QImage>        // QImage
+    #include <QImage>          // QImage
 
     //----------------------------------------------------------------//
     /* DEFINE */
@@ -47,7 +47,7 @@ struct JpegDecodeJob {
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 
-_nodiscard _hot double jpeg_cost(const double at70, const int quality); // Bytes of a jpeg tile at this quality from its bytes at 70 (about x2 every 30 points of quality)
+_nodiscard _hot inline double jpeg_cost(const double at70, const int quality) {return at70 * std::exp2((quality - 70) / 30.0);}; // Bytes of a jpeg tile at this quality from its bytes at 70 (about x2 every 30 points of quality)
 _nodiscard _hot bool jpeg_encode_rect(const unsigned char* bits, const int stride, const int x, const int y, const int w, const int h, const int quality, unsigned char** out, unsigned long* outSize); // Encode a rectangle of a RGB32 image (BGRX in memory), the output is malloc'ed by libjpeg (free() it)
 _nodiscard _hot bool jpeg_decode(const JpegDecodeJob* job);
 _nodiscard unsigned char* allocate_image(void* context, const int width, const int height, int* stride);

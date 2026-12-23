@@ -187,12 +187,12 @@ void xdesk::platform::yuv420_to_bgrx(const unsigned char* const planes[3], const
     });
 }
 
-bool xdesk::platform::h264_available(void)
+bool xdesk::platform::h264_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (openh264() is private to the file)
 {
     return openh264().createEncoder != nullptr;
 }
 
-QString xdesk::platform::h264_library(void)
+QString xdesk::platform::h264_library(void) // xstyle: ignore CPP-SINGLE-STATEMENT (openh264() is private to the file)
 {
     return openh264().path;
 }

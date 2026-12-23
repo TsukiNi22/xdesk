@@ -22,9 +22,9 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/FrameEncoder.hpp"
 #include "xdesk/security/Certificate.hpp"
+#include "xdesk/host/stream/Compress.hpp"
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/client/Client.hpp"
-#include "xdesk/host/stream/Compress.hpp"
 #include "xdesk/core/Config.hpp"
 #include <QSslConfiguration>
 #include <QJsonDocument>
@@ -58,11 +58,6 @@ static void write_known_hosts(const QJsonObject& hosts)
     file.write(QJsonDocument(hosts).toJson(QJsonDocument::Indented));
     file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
     file.commit();
-}
-
-QString xdesk::client::Client::knownHostsPath(void)
-{
-    return core::Config::configDir() + "/known_hosts.json";
 }
 
 xdesk::client::Client::Client(QObject* parent)

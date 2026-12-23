@@ -37,8 +37,8 @@ File Description:
     #include <QTimer>                                         // QTimer
     #include <QPoint>                                         // QPoint
     #include <memory>                                         // std::unique_ptr
-    #include <QSize>                                          // QSize
     #include <QRectF>                                         // QRectF
+    #include <QSize>                                          // QSize
     #include <QHash>                                          // QHash
 
 namespace xdesk::host { // namespace start

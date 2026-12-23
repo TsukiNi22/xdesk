@@ -151,7 +151,7 @@ bool xdesk::platform::PtyTerminal::start(const QString& shell, const int cols, c
         close_other_fds();
         (void)::chdir(home.c_str());
         char* const argv[] = {const_cast<char*>(argv0.c_str()), nullptr};
-        ::execve(path.c_str(), argv, envp.data());
+        (void)::execve(path.c_str(), argv, envp.data());
         ::_exit(127);
     }
 

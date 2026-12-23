@@ -17,6 +17,8 @@ File Description:
 ##  Terminal device: raw mode, alternate screen, mouse, input and output
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (the terminal escapes are the subject of this file)
+
 #ifdef _WIN32
     #include <windows.h>
     #include <io.h>
@@ -115,7 +117,7 @@ void xdesk::ui::tty::Terminal::enableRaw(void)
         raw = g_saved;
         cfmakeraw(&raw);
         raw.c_oflag |= OPOST | ONLCR; // keep \n -> \r\n for the panel output
-        tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+        (void)tcsetattr(STDIN_FILENO, TCSANOW, &raw);
     #endif
     this->_raw = true;
 }

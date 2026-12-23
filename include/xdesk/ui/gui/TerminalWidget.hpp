@@ -77,12 +77,10 @@ class TerminalWidget: public QWidget {
 
     public:
         // ---------- Pre-Function -------- //
-        void feed(const QByteArray& data);
         void setReadOnly(const bool read_only);
         void setGridSize(const int cols, const int rows); // mirror: size of the remote terminal
         void copySelection(void);
         void paste(void);
-        void clear(void);
         _cold _nodiscard static QByteArray keyToBytes(const QKeyEvent* event, const bool app_cursor); // escape sequence of a key
 
         // ------------ Function ---------- //
@@ -90,6 +88,8 @@ class TerminalWidget: public QWidget {
         _cold _nodiscard inline VtScreen& screen(void) {return this->_screen;};
         _cold _nodiscard inline int cols(void) const   {return this->_screen.cols();};
         _cold _nodiscard inline int rows(void) const   {return this->_screen.rows();};
+        inline void feed(const QByteArray& data)       {this->_screen.feed(data);};
+        inline void clear(void)                        {this->_screen.reset();};
 
         // ---------- Constructor --------- //
         explicit TerminalWidget(QWidget* parent = nullptr);

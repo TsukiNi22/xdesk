@@ -17,6 +17,8 @@ File Description:
 ##  Terminal tools of the TUIs: raw mode, keys, mouse, cell canvas drawn by changed rows, ANSI sequences
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (the terminal escapes are the subject of this file)
+
 #ifndef ANSI_H
     #define ANSI_H
 
@@ -106,9 +108,9 @@ struct Mouse {
 /* PROTOTYPE */
 
 /* sequences */
-_hot _nodiscard QByteArray move(const int row, const int col); // 1 based
-_hot _nodiscard QByteArray fg(const QColor& color); // truecolor
-_hot _nodiscard QByteArray bg(const QColor& color);
+_hot _nodiscard inline QByteArray move(const int row, const int col) {return "\x1b[" + QByteArray::number(row) + ";" + QByteArray::number(col) + "H";}; // 1 based
+_hot _nodiscard inline QByteArray fg(const QColor& color)            {return "\x1b[38;2;" + QByteArray::number(color.red()) + ";" + QByteArray::number(color.green()) + ";" + QByteArray::number(color.blue()) + "m";}; // truecolor
+_hot _nodiscard inline QByteArray bg(const QColor& color)            {return "\x1b[48;2;" + QByteArray::number(color.red()) + ";" + QByteArray::number(color.green()) + ";" + QByteArray::number(color.blue()) + "m";};
 _hot _nodiscard QByteArray reset(void);
 _hot _nodiscard QByteArray bold(void);
 _hot _nodiscard QByteArray dim(void);
@@ -186,7 +188,7 @@ class Terminal: public QObject {
         _cold _nodiscard static bool isTty(void); // stdin and stdout are terminals
 
         // ------------ Function ---------- //
-        _cold inline void invalidate(void) {this->_shown.clear();}; // next present writes every row
+        _cold inline void invalidate(void)                           {this->_shown.clear();}; // next present writes every row
         _cold _nodiscard inline const Capabilities& caps(void) const {return this->_caps;};
 
         // ---------- Constructor --------- //

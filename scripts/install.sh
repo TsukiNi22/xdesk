@@ -34,7 +34,7 @@ Usage: scripts/install.sh [options]
 HELP
 }
 
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
     case "$1" in
         --deps) DEPS=1 ;;
         --apk) APK=1 ;;
@@ -47,13 +47,13 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-[ "$(id -u)" -ne 0 ] && command -v sudo > /dev/null && SUDO="sudo"
+[[ "$(id -u)" -ne 0 ]] && command -v sudo > /dev/null && SUDO="sudo"
 
 say() { printf '\033[1;34mxdesk\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31mxdesk\033[0m %s\n' "$*" >&2; exit 1; }
 
 # ===== Uninstall =====
-if [ "$UNINSTALL" -eq 1 ]; then
+if [[ "$UNINSTALL" -eq 1 ]]; then
     rm -f "$PREFIX/bin/xdesk" "$HOME/.local/share/applications/xdesk.desktop" "$HOME/.local/share/applications/xdesk-viewer.desktop" \
         "$HOME/.config/autostart/xdesk.desktop" "$HOME/.local/share/icons/hicolor/scalable/apps/xdesk.svg"
     say "removed (your settings, devices and logs stay in ~/.config/xdesk and ~/.local/share/xdesk)"
@@ -62,7 +62,7 @@ fi
 
 # ===== Dependencies =====
 install_libutils() {
-    if [ -f /usr/include/utils/utils.hpp ] || [ -f /usr/local/include/utils/utils.hpp ]; then return; fi
+    if [[ -f /usr/include/utils/utils.hpp ]] || [[ -f /usr/local/include/utils/utils.hpp ]]; then return; fi
     say "installing libutils (TsukiNi22/libutils)"
     if command -v dnf > /dev/null || command -v apt-get > /dev/null; then
         curl -fsSL https://raw.githubusercontent.com/TsukiNi22/libutils/main/setup.sh | $SUDO bash
@@ -78,7 +78,7 @@ install_libutils() {
     fi
 }
 
-if [ "$DEPS" -eq 1 ]; then
+if [[ "$DEPS" -eq 1 ]]; then
     say "installing the build dependencies"
     if command -v dnf > /dev/null; then
         $SUDO dnf install -y cmake clang ccache python3 qt6-qtbase-devel openssl-devel libjpeg-turbo-devel gtest-devel pipewire-devel libXtst-devel git curl
@@ -103,14 +103,14 @@ fi
 
 # ===== Build =====
 command -v cmake > /dev/null || die "cmake missing (run with --deps)"
-if [ "$APK" -eq 1 ]; then
+if [[ "$APK" -eq 1 ]]; then
     say "building the android application"
     bash "$ROOT/scripts/build_apk.sh"
 fi
 say "building xdesk (Optimized)"
 cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Optimized > /dev/null
 cmake --build "$BUILD" --parallel
-[ -x "$ROOT/xdesk" ] || die "build failed"
+[[ -x "$ROOT/xdesk" ]] || die "build failed"
 
 # ===== Install =====
 mkdir -p "$PREFIX/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/scalable/apps"
@@ -136,14 +136,14 @@ Icon=xdesk
 Categories=Network;RemoteAccess;
 Terminal=false
 DESKTOP
-if [ "$AUTOSTART" -eq 1 ]; then
+if [[ "$AUTOSTART" -eq 1 ]]; then
     mkdir -p "$HOME/.config/autostart"
     sed 's|Exec=.*|Exec='"$PREFIX"'/bin/xdesk host --gui|' "$HOME/.local/share/applications/xdesk.desktop" > "$HOME/.config/autostart/xdesk.desktop"
     say "the host panel starts at login (set startMinimized in the settings to start in the tray)"
 fi
 
 # ===== uinput (mouse / keyboard on Wayland) =====
-if [ "$UINPUT" -eq 1 ]; then
+if [[ "$UINPUT" -eq 1 ]]; then
     say "giving the group xdesk access to /dev/uinput (sudo)"
     getent group xdesk > /dev/null || $SUDO groupadd --system xdesk
     $SUDO usermod -aG xdesk "$USER"

@@ -200,7 +200,7 @@ void xdesk::ui::gui::ScreenView::mousePressEvent(QMouseEvent* event)
     this->_client.mouseButton(to_button(event->button()), true);
 }
 
-void xdesk::ui::gui::ScreenView::mouseReleaseEvent(QMouseEvent* event)
+void xdesk::ui::gui::ScreenView::mouseReleaseEvent(QMouseEvent* event) // xstyle: ignore CPP-SINGLE-STATEMENT (to_button is private to the file)
 {
     if (this->_control) this->_client.mouseButton(to_button(event->button()), false);
 }

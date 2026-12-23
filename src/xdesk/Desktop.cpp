@@ -25,12 +25,12 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "xdesk/host/Bench.hpp"
 #include "xdesk/security/DeviceRegistry.hpp"
 #include "xdesk/security/IntegrityGuard.hpp"
 #include "xdesk/security/Certificate.hpp"
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/net/Exposure.hpp"
+#include "xdesk/host/Bench.hpp"
 #include "xdesk/Desktop.hpp"
 #include "xdesk/ui/Ui.hpp"
 #include <QCoreApplication>

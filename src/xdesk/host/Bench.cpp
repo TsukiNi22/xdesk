@@ -21,28 +21,28 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/FrameEncoder.hpp"
-#include "xdesk/video/AvCodec.hpp"
-#include "xdesk/video/H264.hpp"
 #include "xdesk/host/stream/Compress.hpp"
-#include "xdesk/host/Bench.hpp"
+#include "xdesk/video/AvCodec.hpp"
 #include "xdesk/core/Config.hpp"
+#include "xdesk/video/H264.hpp"
+#include "xdesk/host/Bench.hpp"
 #include <QCoreApplication>
 #include <QJsonDocument>
+#include <QElapsedTimer>
 #include <QJsonObject>
+#include <QStringList>
 #include <QJsonArray>
 #include <QDateTime>
-#include <QFile>
-#include <QMutex>
-#include <QHash>
-#include <QPair>
-#include <QElapsedTimer>
-#include <QStringList>
 #include <algorithm>
 #include <QVector>
 #include <cstdint>
 #include <clocale>
+#include <QMutex>
 #include <cstdio>
 #include <memory>
+#include <QFile>
+#include <QHash>
+#include <QPair>
 #include <cmath>
 
 //----------------------------------------------------------------//
@@ -314,11 +314,6 @@ _cold static void save_bench(const QList<QPair<int, BenchResult>>& results)
 
 //----------------------------------------------------------------//
 /* FUNCTION */
-
-QString xdesk::host::bench_file(void)
-{
-    return xdesk::core::Config::dataDir() + "/bench.json";
-}
 
 QString xdesk::host::bench_best_encoder(const int height, const double mbits, const double rtt, const int codecs)
 {

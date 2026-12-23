@@ -45,13 +45,13 @@ class Certificate {
     public:
         // ---------- Pre-Function -------- //
         void load(const bool regenerate = false); // read, or generate when missing / expired / asked
-        _cold _nodiscard static QByteArray fingerprintOf(const QSslCertificate& cert); // sha256 of the DER
 
         // ------------ Function ---------- //
         /* getter */
-        _cold _nodiscard inline const QSslCertificate& certificate(void) const {return this->_cert;};
-        _cold _nodiscard inline const QSslKey& key(void) const                 {return this->_key;};
-        _cold _nodiscard inline const QByteArray& fingerprint(void) const      {return this->_fingerprint;};
+        _cold _nodiscard inline const QSslCertificate& certificate(void) const               {return this->_cert;};
+        _cold _nodiscard inline const QSslKey& key(void) const                               {return this->_key;};
+        _cold _nodiscard inline const QByteArray& fingerprint(void) const                    {return this->_fingerprint;};
+        _cold _nodiscard static inline QByteArray fingerprintOf(const QSslCertificate& cert) {return sha256(cert.toDer());}; // sha256 of the DER
 
         // ------------ Operator ---------- //
         Certificate& operator=(const Certificate& other) = delete;

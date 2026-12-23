@@ -18,6 +18,8 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (the terminal escapes are the subject of this file)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/TerminalWidget.hpp"
@@ -87,11 +89,6 @@ void xdesk::ui::gui::TerminalWidget::updateScrollBar_(void)
     this->_scrollBar->setVisible(back > 0);
 }
 
-void xdesk::ui::gui::TerminalWidget::feed(const QByteArray& data)
-{
-    this->_screen.feed(data);
-}
-
 void xdesk::ui::gui::TerminalWidget::setReadOnly(const bool read_only)
 {
     this->_readOnly = read_only;
@@ -102,11 +99,6 @@ void xdesk::ui::gui::TerminalWidget::setGridSize(const int cols, const int rows)
 {
     this->_screen.resize(cols, rows);
     this->update();
-}
-
-void xdesk::ui::gui::TerminalWidget::clear(void)
-{
-    this->_screen.reset();
 }
 
 QColor xdesk::ui::gui::TerminalWidget::color_(const std::int32_t color, const bool foreground) const

@@ -21,9 +21,9 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/FrameEncoder.hpp"
-#include "xdesk/net/Protocol.hpp"
 #include "xdesk/video/frame/tiles.hpp"
 #include "xdesk/video/frame/jpeg.hpp"
+#include "xdesk/net/Protocol.hpp"
 #include <unordered_map>
 #include <QElapsedTimer>
 #include <QThreadPool>
@@ -33,8 +33,8 @@ File Description:
 #include <QThread>
 #include <cstdlib>
 #include <atomic>
-#include <cmath>
 #include <vector>
+#include <cmath>
 #include <QPair>
 #include <QHash>
 #include <QList>

@@ -91,17 +91,17 @@ static QString private_dir(const QString& path)
     return path;
 }
 
-QString xdesk::core::Config::configDir(void)
+QString xdesk::core::Config::configDir(void) // xstyle: ignore CPP-SINGLE-STATEMENT (private_dir is private to the file)
 {
     return private_dir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/xdesk");
 }
 
-QString xdesk::core::Config::dataDir(void)
+QString xdesk::core::Config::dataDir(void) // xstyle: ignore CPP-SINGLE-STATEMENT (private_dir is private to the file)
 {
     return private_dir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/xdesk");
 }
 
-QString xdesk::core::Config::logDir(void)
+QString xdesk::core::Config::logDir(void) // xstyle: ignore CPP-SINGLE-STATEMENT (private_dir is private to the file)
 {
     return private_dir(dataDir() + "/logs");
 }

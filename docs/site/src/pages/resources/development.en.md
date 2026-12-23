@@ -69,4 +69,3 @@ The pages are written in `docs/` and published by `Docs - Pages (CD)`; the comma
 | `Build - Packages (CI/CD)` | Linux and `mingw64-` packages, signed and published on `gh-pages` |
 | `Release - GitHub (CD)` | the GitHub release of a tag, from its section of `CHANGELOG.md` |
 | `Docs - Pages (CD)` | copies `docs/` on `gh-pages` |
-

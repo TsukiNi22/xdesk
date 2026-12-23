@@ -18,6 +18,8 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (the terminal escapes are the subject of this file)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/VtScreen.hpp"
@@ -63,11 +65,6 @@ xdesk::ui::gui::Line xdesk::ui::gui::VtScreen::blankLine_(void) const
     Cell blank;
     blank.bg = this->_pen.bg; // erase with the current background (xterm behavior)
     return Line(this->_cols, blank);
-}
-
-QVector<xdesk::ui::gui::Line>& xdesk::ui::gui::VtScreen::screen_(void)
-{
-    return this->_altActive ? this->_alt : this->_main;
 }
 
 int xdesk::ui::gui::VtScreen::charWidth_(const char32_t ch)

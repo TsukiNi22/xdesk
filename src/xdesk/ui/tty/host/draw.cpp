@@ -77,16 +77,6 @@ void xdesk::ui::tty::HostTui::draw_(void)
     this->_term.present(this->_canvas);
 }
 
-QRect xdesk::ui::tty::HostTui::card_(const QRect& area, const QString& title, const QString& note)
-{
-    return this->_canvas.card(area, title, st(BORDER), st(ACCENT, QColor(), true), note, st(BORDER_TEXT));
-}
-
-void xdesk::ui::tty::HostTui::select_(const QRect& row)
-{
-    this->_canvas.selectRow(row, st(QColor(), SELECTED), st(ACCENT, SELECTED));
-}
-
 void xdesk::ui::tty::HostTui::drawHeader_(void)
 {
     const int w = this->_canvas.width();

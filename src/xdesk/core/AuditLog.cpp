@@ -77,7 +77,7 @@ QList<QJsonObject> xdesk::core::AuditLog::recent(const int count) const
     return this->_recent.mid(std::max<qsizetype>(0, size - count));
 }
 
-QString xdesk::core::AuditLog::currentFile(void) const
+QString xdesk::core::AuditLog::currentFile(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (the header would need QDateTime)
 {
     return this->_dir + "/audit-" + QDateTime::currentDateTime().toString("yyyy-MM-dd") + ".jsonl";
 }

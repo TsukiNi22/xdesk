@@ -19,9 +19,9 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/security/Crypto.hpp"
-#include "xdesk/ui/tty/host/HostTui.hpp"
 #include "xdesk/ui/tty/host/SettingFields.hpp"
+#include "xdesk/ui/tty/host/HostTui.hpp"
+#include "xdesk/security/Crypto.hpp"
 #include "xdesk/core/Config.hpp"
 #include <QDateTime>
 #include <algorithm>

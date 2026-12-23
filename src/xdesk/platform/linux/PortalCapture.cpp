@@ -489,7 +489,7 @@ bool xdesk::platform::PortalCapture::startScreenCast_(void)
         this->closeSession_();
         return false;
     }
-    if (!this->startPipeWire_(::dup(remote.value().fileDescriptor()))) {
+    if (!this->startPipeWire_(::dup(remote.value().fileDescriptor()))) { // xstyle: ignore LU-SYSCALL
         this->closeSession_();
         return false;
     }

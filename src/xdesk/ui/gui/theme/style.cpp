@@ -19,8 +19,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/ui/gui/theme/Theme.hpp"
 #include "xdesk/ui/gui/theme/Sheets.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include <QStyledItemDelegate>
 #include <QTemporaryDir>
 #include <QToolButton>

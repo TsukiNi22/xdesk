@@ -212,8 +212,3 @@ QJsonObject xdesk::host::Session::describe(void) const
         {"activity", this->_lastActivity}, {"userAgent", this->_userAgent},
     };
 }
-
-qint64 xdesk::host::Session::pendingBytes(void) const
-{
-    return this->_ws->pendingBytes();
-}

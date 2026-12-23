@@ -24,10 +24,10 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/host/HostWindow.hpp"
 #include "xdesk/ui/gui/host/Widgets.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/video/AvCodec.hpp"
 #include "xdesk/video/H264.hpp"
-#include "xdesk/ui/gui/theme/Theme.hpp"
 #include <qrcodegen/qrcodegen.hpp>
 #include <QGuiApplication>
 #include <QApplication>

@@ -24,8 +24,8 @@ File Description:
 #include "xdesk/video/AvCodec.hpp"
 #include "xdesk/video/H264.hpp"
 #include <QCoreApplication>
-#include <algorithm>
 #include <QElapsedTimer>
+#include <algorithm>
 #include <QLibrary>
 #include <cstring>
 #include <QMutex>
@@ -201,12 +201,12 @@ _cold static int qp_of(const xdesk::platform::VideoCodec codec, const int qualit
 //----------------------------------------------------------------//
 /* FUNCTION */
 
-bool xdesk::platform::av_available(void)
+bool xdesk::platform::av_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (av() is private to the file)
 {
     return av().findEncoder != nullptr;
 }
 
-QString xdesk::platform::av_library(void)
+QString xdesk::platform::av_library(void) // xstyle: ignore CPP-SINGLE-STATEMENT (av() is private to the file)
 {
     return av().path;
 }

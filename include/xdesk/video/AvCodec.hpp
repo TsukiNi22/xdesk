@@ -93,7 +93,7 @@ class AvEncoder: public IVideoEncoder {
         _cold _nodiscard inline bool broken(void) const               {return this->_broken;};
 
         /* setter */
-        _cold inline void forceKey(void) override {this->_key = true;};
+        _cold inline void forceKey(void) override             {this->_key = true;};
         _cold inline void setBitrate(const int bits) override {this->_bitrate = bits > 0 ? bits : 0;};
 
         // ------------ Operator ---------- //

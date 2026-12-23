@@ -117,13 +117,13 @@ class Session: public QObject {
         void setState(const State state);
         void setActivity(const QString& activity); // live feed + lastInput
         _cold _nodiscard QJsonObject describe(void) const; // for the UIs / logs
-        _hot _nodiscard qint64 pendingBytes(void) const;
 
         // ------------ Function ---------- //
         /* setter */
-        _cold inline void setDeviceId(const QString& id)      {this->_deviceId = id;};
-        _cold inline void setMode(const QString& mode)        {this->_mode = mode; emit this->changed(this);};
-        _cold inline void setControlPaused(const bool paused) {this->_controlPaused = paused;};
+        _cold inline void setDeviceId(const QString& id)       {this->_deviceId = id;};
+        _cold inline void setMode(const QString& mode)         {this->_mode = mode; emit this->changed(this);};
+        _cold inline void setControlPaused(const bool paused)  {this->_controlPaused = paused;};
+        _hot _nodiscard inline qint64 pendingBytes(void) const {return this->_ws->pendingBytes();};
 
         /* getter */
         _cold _nodiscard inline const QString& id(void) const              {return this->_sid;};

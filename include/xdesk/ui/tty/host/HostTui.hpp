@@ -147,14 +147,16 @@ class HostTui: public QObject {
         void saveSettings_(void);
         void changeField_(const int delta, const bool edit); // ← → / enter on a setting
         void addLog_(const QJsonObject& entry);
-        QRect card_(const QRect& area, const QString& title, const QString& note = ""); // card of the panel (returns its inside)
-        void select_(const QRect& row); // selected row of a list
         _nodiscard QList<host::Session*> ordered_(void) const;
         _nodiscard host::Session* currentSession_(void) const;
         _nodiscard QList<QJsonObject> filteredLogs_(void) const;
         _nodiscard gui::VtScreen* mirror_(const QString& session, const std::uint8_t id);
         _nodiscard QStringList mirrorsOf_(const QString& session) const; // keys, by id
         _nodiscard bool locked_(void); // flash when locked
+
+        // ------------ Function ---------- //
+        inline QRect card_(const QRect& area, const QString& title, const QString& note = "") {return this->_canvas.card(area, title, st(BORDER), st(ACCENT, QColor(), true), note, st(BORDER_TEXT));}; // card of the panel (returns its inside)
+        inline void select_(const QRect& row)                                                 {this->_canvas.selectRow(row, st(QColor(), SELECTED), st(ACCENT, SELECTED));}; // selected row of a list
 
     public:
         // ---------- Constructor --------- //

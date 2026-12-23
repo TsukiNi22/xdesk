@@ -60,20 +60,20 @@ class WebSocket: public QObject {
 
     public:
         // ---------- Pre-Function -------- //
-        void sendText(const QString& text);
-        _hot void sendBinary(const QByteArray& data);
         void close(const int code = 1000, const QString& reason = "");
         void abort(void); // drop without close frame
-        _cold _nodiscard QHostAddress peerAddress(void) const;
-        _hot _nodiscard qint64 pendingBytes(void) const; // not written to the network yet (back pressure)
-        _cold _nodiscard QSslSocket* socket(void) const;
 
         /* client */
         _cold static WebSocket* connectTo(const QString& host, const quint16 port, const QString& path, const QSslConfiguration& tls, QObject* parent = nullptr); // emits opened / failed
 
         // ------------ Function ---------- //
         /* getter */
-        _cold _nodiscard inline bool isOpen(void) const {return this->_open && !this->_closing;};
+        _cold _nodiscard inline bool isOpen(void) const              {return this->_open && !this->_closing;};
+        inline void sendText(const QString& text)                    {if (this->isOpen()) this->sendFrame_(OP_TEXT, text.toUtf8());};
+        _hot inline void sendBinary(const QByteArray& data)          {if (this->isOpen()) this->sendFrame_(OP_BINARY, data);};
+        _cold _nodiscard inline QHostAddress peerAddress(void) const {return this->_socket ? this->_socket->peerAddress() : QHostAddress();};
+        _hot _nodiscard inline qint64 pendingBytes(void) const       {return this->_socket ? this->_socket->bytesToWrite() + this->_socket->encryptedBytesToWrite() : 0;}; // not written to the network yet (back pressure)
+        _cold _nodiscard inline QSslSocket* socket(void) const       {return this->_socket;};
 
         // ---------- Constructor --------- //
         WebSocket(QSslSocket* socket, const bool server, const QByteArray& pending = {}, QObject* parent = nullptr); // server: upgrade already answered

@@ -20,8 +20,8 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/net/Protocol.hpp"
 #include "xdesk/host/stream/Stream.hpp"
+#include "xdesk/net/Protocol.hpp"
 #include "xdesk/host/Bench.hpp"
 #include <QDateTime>
 #include <QImage>

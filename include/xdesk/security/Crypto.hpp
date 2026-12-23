@@ -48,7 +48,7 @@ namespace xdesk::security { // namespace start
 
 /* random */
 _hot _nodiscard QByteArray random_bytes(const int size); // CSPRNG (OpenSSL RAND_bytes), throws Crypto
-_cold _nodiscard QString random_id(const int bytes = 12); // hex id
+_cold _nodiscard inline QString random_id(const int bytes = 12) {return QString::fromLatin1(random_bytes(bytes).toHex());}; // hex id
 _cold _nodiscard QString random_code(const int length); // Crockford base32 without I L O U, grouped by 3 ("K7F-29Q-XM4")
 _cold _nodiscard QString normalize_code(const QString& code); // upper case, separators removed, O -> 0, I / L -> 1
 
@@ -60,7 +60,7 @@ _cold _nodiscard QByteArray argon2id(const QByteArray& password, const QByteArra
 
 /* auth */
 _cold _nodiscard QByteArray auth_transcript(const QByteArray& serverNonce, const QByteArray& clientNonce, const QByteArray& certFingerprint, const QString& role); // "xdesk-auth-v1|role" + nonces + tls-server-end-point binding
-_cold _nodiscard QString fingerprint_text(const QByteArray& fingerprint); // "AB:CD:..." (sha256 of the DER certificate)
+_cold _nodiscard inline QString fingerprint_text(const QByteArray& fingerprint) {return QString::fromLatin1(fingerprint.toHex(':').toUpper());}; // "AB:CD:..." (sha256 of the DER certificate)
 _cold _nodiscard QString fingerprint_short(const QByteArray& fingerprint); // first 8 bytes, grouped (shown next to the code)
 
 /* tls */

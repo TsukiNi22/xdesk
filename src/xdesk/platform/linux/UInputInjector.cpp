@@ -150,11 +150,6 @@ void xdesk::platform::UInputInjector::emit_(const int fd, const int type, const 
     }
 }
 
-void xdesk::platform::UInputInjector::sync_(const int fd)
-{
-    this->emit_(fd, EV_SYN, SYN_REPORT, 0);
-}
-
 void xdesk::platform::UInputInjector::mouseMove(const int x, const int y)
 {
     const int w = std::max(1, this->_screen.width() - 1);

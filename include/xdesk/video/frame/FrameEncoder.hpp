@@ -25,16 +25,16 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>  // _hot, _cold, _nodiscard
+    #include <utils/utils.hpp>      // _hot, _cold, _nodiscard
     #include "../IVideoEncoder.hpp" // xdesk::platform::IVideoEncoder, create_video_encoder
-    #include <QByteArray>       // QByteArray
-    #include <functional>       // std::function
-    #include <QVector>          // QVector
-    #include <cstdint>          // std::uint32_t, std::uint64_t
-    #include <QImage>           // QImage
-    #include <QRectF>           // QRectF
-    #include <memory>           // std::shared_ptr
-    #include <QList>            // QList
+    #include <QByteArray>           // QByteArray
+    #include <functional>           // std::function
+    #include <QVector>              // QVector
+    #include <cstdint>              // std::uint32_t, std::uint64_t
+    #include <QImage>               // QImage
+    #include <QRectF>               // QRectF
+    #include <memory>               // std::shared_ptr
+    #include <QList>                // QList
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//
@@ -102,7 +102,7 @@ class FrameEncoder {
         _cold inline void setCopy(const bool enabled)    {this->_copy = enabled; if (!enabled) this->_previous = QImage();};
         _cold inline void setVideo(const bool enabled)   {this->_video = enabled;};
         _cold inline void setRefine(const int quality, const qsizetype budget) {this->_refine = quality; this->_budget = budget;}; // still tiles sent again at this quality, at most budget bytes per frame (-1 = no limit, 0 = none)
-        _cold inline void setLink(const qsizetype bytes, const int bits) {this->_linkBytes = bytes; this->_videoBitrate = bits;}; // what the link carries in a frame interval (0 = unknown), the bitrate of the video (0 = quantizer)
+        _cold inline void setLink(const qsizetype bytes, const int bits)       {this->_linkBytes = bytes; this->_videoBitrate = bits;}; // what the link carries in a frame interval (0 = unknown), the bitrate of the video (0 = quantizer)
 
         // ---------- Constructor --------- //
         FrameEncoder() = default;

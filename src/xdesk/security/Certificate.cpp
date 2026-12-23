@@ -119,11 +119,6 @@ static void generate(const QString& dir)
     write_private(dir + "/cert.pem", bio_content(certBio.get()));
 }
 
-QByteArray xdesk::security::Certificate::fingerprintOf(const QSslCertificate& cert)
-{
-    return sha256(cert.toDer());
-}
-
 void xdesk::security::Certificate::load(const bool regenerate)
 {
     QFile certFile(this->_dir + "/cert.pem");

@@ -24,8 +24,9 @@ File Description:
     /* INCLUDE */
 
     #define _Attribute
-    #include "../../../client/Client.hpp" // xdesk::client::Client
     #include <utils/utils.hpp>            // _cold, _nodiscard
+    #define _Attribute
+    #include "../../../client/Client.hpp" // xdesk::client::Client
     #include <QKeyEvent>                  // QKeyEvent
     #include <QWidget>                    // QWidget
     #include <QString>                    // QString

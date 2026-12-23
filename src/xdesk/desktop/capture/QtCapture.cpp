@@ -87,11 +87,6 @@ bool xdesk::platform::QtCapture::start(void)
     return true;
 }
 
-void xdesk::platform::QtCapture::stop(void)
-{
-    this->_started = false;
-}
-
 QImage xdesk::platform::QtCapture::grab(void)
 {
     QCoreApplication* app = QCoreApplication::instance();

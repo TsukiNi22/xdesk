@@ -21,24 +21,24 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/FrameEncoder.hpp"
-#include "xdesk/video/AvCodec.hpp"
-#include "xdesk/video/H264.hpp"
 #include "xdesk/host/stream/Compress.hpp"
-#include "xdesk/host/Bench.hpp"
+#include "xdesk/video/AvCodec.hpp"
 #include "xdesk/net/Protocol.hpp"
+#include "xdesk/video/H264.hpp"
+#include "xdesk/host/Bench.hpp"
 #include <gtest/gtest.h>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QFileInfo>
+#include <QPainter>
+#include <iostream>
+#include <QThread>
+#include <cstdlib>
+#include <memory>
+#include <QImage>
 #include <QFile>
 #include <QDir>
-#include <QPainter>
-#include <QThread>
-#include <iostream>
-#include <memory>
-#include <cstdlib>
-#include <QImage>
 
 // A screen with a moving picture over it: the large move the video is made for
 static QImage moving(const int width, const int height, const int shift)

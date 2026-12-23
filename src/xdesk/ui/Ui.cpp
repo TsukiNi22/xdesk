@@ -28,8 +28,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/viewer/ViewerWindow.hpp"
-#include "xdesk/ui/gui/host/HostWindow.hpp"
 #include "xdesk/ui/tty/client/ClientTui.hpp"
+#include "xdesk/ui/gui/host/HostWindow.hpp"
 #include "xdesk/ui/tty/host/HostTui.hpp"
 #include "xdesk/ui/gui/theme/Theme.hpp"
 #include "xdesk/host/hub/Host.hpp"
@@ -66,7 +66,7 @@ static void handle_stop_signals(QCoreApplication* app, xdesk::host::Host* host)
         struct sigaction action = {};
         QSocketNotifier* notifier = nullptr;
 
-        if (::pipe(g_stopPipe) != 0) return;
+        if (::pipe(g_stopPipe) != 0) return; // xstyle: ignore LU-SYSCALL
         action.sa_handler = on_stop_signal;
         sigemptyset(&action.sa_mask);
         for (const int sig: {SIGTERM, SIGINT, SIGHUP})

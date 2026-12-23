@@ -69,4 +69,3 @@ Les pages sont écrites dans `docs/` et publiées par `Docs - Pages (CD)` ; les 
 | `Build - Packages (CI/CD)` | paquets Linux et `mingw64-`, signés et publiés sur `gh-pages` |
 | `Release - GitHub (CD)` | la release GitHub d'un tag, depuis sa section du `CHANGELOG.md` |
 | `Docs - Pages (CD)` | copie `docs/` sur `gh-pages` |
-

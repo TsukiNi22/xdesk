@@ -78,16 +78,6 @@ bool xdesk::platform::DxgiCapture::start(void)
     return this->open_();
 }
 
-void xdesk::platform::DxgiCapture::stop(void)
-{
-    this->close_();
-}
-
-QSize xdesk::platform::DxgiCapture::size(void) const
-{
-    return this->_size;
-}
-
 QPoint xdesk::platform::DxgiCapture::cursor(void) const
 {
     POINT p{};

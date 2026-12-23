@@ -47,11 +47,6 @@ QByteArray xdesk::security::random_bytes(const int size)
     return out;
 }
 
-QString xdesk::security::random_id(const int bytes)
-{
-    return QString::fromLatin1(random_bytes(bytes).toHex());
-}
-
 QString xdesk::security::random_code(const int length)
 {
     const QByteArray raw = random_bytes(length);
@@ -154,11 +149,6 @@ QByteArray xdesk::security::auth_transcript(const QByteArray& serverNonce, const
     return out;
 }
 
-QString xdesk::security::fingerprint_text(const QByteArray& fingerprint)
-{
-    return QString::fromLatin1(fingerprint.toHex(':').toUpper());
-}
-
 QString xdesk::security::fingerprint_short(const QByteArray& fingerprint)
 {
     const QString hex = QString::fromLatin1(fingerprint.left(8).toHex().toUpper());
@@ -178,7 +168,7 @@ void xdesk::security::configure_tls(QSslConfiguration& config, const bool strict
     config.setSslOption(QSsl::SslOptionDisableCompression, true);
 }
 
-QString xdesk::security::tls_summary(void)
+QString xdesk::security::tls_summary(void) // xstyle: ignore CPP-SINGLE-STATEMENT (the header would need OpenSSL)
 {
     return QString("TLS 1.3 / X25519MLKEM768 hybrid (%1)").arg(QString::fromLatin1(OpenSSL_version(OPENSSL_VERSION)));
 }

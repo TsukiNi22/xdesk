@@ -21,16 +21,16 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/FrameEncoder.hpp"
-#include "xdesk/video/H264.hpp"
 #include "xdesk/net/Protocol.hpp"
+#include "xdesk/video/H264.hpp"
 #include <gtest/gtest.h>
-#include <QThread>
-#include <QRectF>
 #include <QElapsedTimer>
 #include <functional>
 #include <QPainter>
 #include <iostream>
+#include <QThread>
 #include <cstring>
+#include <QRectF>
 #include <QImage>
 
 // Tiles of a Frame message: <count, jpeg tiles, solid tiles, covered pixels>

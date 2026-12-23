@@ -26,10 +26,10 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>                // _cold, _nodiscard
-    #include "../../../client/Client.hpp"     // xdesk::client::Client, Options
     #include "../../../desktop/Clipboard.hpp" // xdesk::platform::Clipboard
+    #include "../../../client/Client.hpp"     // xdesk::client::Client, Options
     #include "../TerminalWidget.hpp"          // xdesk::ui::gui::TerminalWidget
-    #include "ScreenView.hpp"               // xdesk::ui::gui::ScreenView
+    #include "ScreenView.hpp"                 // xdesk::ui::gui::ScreenView
     #include <QStackedWidget>                 // QStackedWidget
     #include <QListWidget>                    // QListWidget
     #include <QMainWindow>                    // QMainWindow
