@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/tty/ClientTui.hpp"
+#include "xdesk/ui/tty/Paint.hpp"
 #include "xdesk/net/Exposure.hpp"
 #include "xdesk/net/Protocol.hpp"
 #include <QJsonDocument>
@@ -41,26 +42,7 @@ File Description:
 //----------------------------------------------------------------//
 /* TOOLS */
 
-static const QColor ACCENT(61, 220, 151);
-static const QColor MUTED(128, 136, 150);
-static const QColor WARN(230, 190, 100);
-static const QColor BAD(240, 110, 110);
-static const QColor BAR(26, 30, 36);
-static const QColor SELECTED(34, 66, 54);
-static const QColor DARK(12, 14, 16);
-static const QColor BORDER(58, 66, 74);
-static const QColor BORDER_TEXT(100, 108, 118);
 static const QByteArray BRIGHTNESS(" .:-=+*#%@"); // remote screen without blocks or colors: one character per cell, darkest first
-
-static xdesk::ui::tty::Style st(const QColor& fg = QColor(), const QColor& bg = QColor(), const bool bold = false)
-{
-    xdesk::ui::tty::Style style;
-
-    style.fg = fg;
-    style.bg = bg;
-    style.bold = bold;
-    return style;
-}
 
 // Keys of the screen tab -> KeyboardEvent.code
 static const QHash<QString, QString> REMOTE_KEYS = {

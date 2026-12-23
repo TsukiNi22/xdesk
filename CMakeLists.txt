@@ -193,6 +193,14 @@ set(SRC_SHARED
     src/xdesk/ui/gui/VtScreen.cpp
     src/xdesk/ui/tty/Ansi.cpp
     src/xdesk/ui/tty/host/HostTui.cpp
+    src/xdesk/ui/tty/host/input.cpp
+    src/xdesk/ui/tty/host/draw.cpp
+    src/xdesk/ui/tty/host/overview.cpp
+    src/xdesk/ui/tty/host/sessions.cpp
+    src/xdesk/ui/tty/host/devices.cpp
+    src/xdesk/ui/tty/host/logs.cpp
+    src/xdesk/ui/tty/host/settings.cpp
+    src/xdesk/ui/tty/host/fields.cpp
     src/xdesk/ui/tty/ClientTui.cpp
 
     ## Third party (sub-part: third_party)

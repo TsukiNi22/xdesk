@@ -59,6 +59,10 @@ enum class Modal {
     Mirror, // remote terminal of a session, read only
 };
 
+// Filters of the logs page
+inline const QStringList LOG_LEVELS = {"all", "info", "warn", "alert"};
+inline const QStringList LOG_CATEGORIES = {"all", "server", "auth", "session", "input", "terminal", "tamper", "device", "settings"};
+
 //----------------------------------------------------------------//
 /* CLASS */
 
