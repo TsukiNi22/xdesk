@@ -83,7 +83,7 @@ final class Pins {
     }
 
     // TLS context trusting ONLY the certificate whose sha256 is expected (empty expected: records it, trusts nothing else)
-    private static final class PinTrust implements X509TrustManager {
+    static final class PinTrust implements X509TrustManager {
         final String expected;
         String seen = "";
 

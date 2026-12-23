@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/video/frame/tiles.hpp"
+#include "xdesk/net/Protocol.hpp"
 #include <unordered_map>
 #include <QByteArray>
 #include <cstring>
@@ -31,6 +32,7 @@ File Description:
 
 #define PALETTE_MAX 64 // colors of a palette tile at most (text, ui; a photo or a gradient has more: jpeg)
 #define PALETTE_SHARE 3 // a palette tile is kept when its bytes are under 1 / 3 of its pixels (else jpeg is lighter)
+#define COPY_MIN_VOTES 12 // lines of a column found at the same offset before it is trusted
 
 // Fast 64 bit hash of a tile (alpha ignored), 0 is reserved for "unknown"
 std::uint64_t xdesk::platform::hash_tile(const unsigned char* bits, const int stride, const int x, const int y, const int w, const int h)

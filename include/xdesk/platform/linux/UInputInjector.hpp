@@ -27,6 +27,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                               // _hot, _cold, _nodiscard
     #include "../../desktop/input/IInputInjector.hpp"        // xdesk::platform::IInputInjector
+    #include <linux/input-event-codes.h>                     // EV_SYN, SYN_REPORT
     #include "XkbLayout.hpp"                                 // xdesk::platform::XkbLayout, LayoutKey
     #include "KeyPlan.hpp"                                   // xdesk::platform::KeyPacer, KeyTap
     #include <QString>                                       // QString

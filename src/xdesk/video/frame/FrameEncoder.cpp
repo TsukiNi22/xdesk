@@ -48,7 +48,6 @@ File Description:
 #define MAX_WORKERS 8 // encoding threads (rows of tiles in parallel)
 #define COPY_MIN_MOVED 4 // known tiles changed before a scroll is looked for
 #define COPY_MIN_TILES 2 // changed tiles of a column before its lines are compared
-#define COPY_MIN_VOTES 12 // lines of a column found at the same offset before it is trusted
 #define VIDEO_RETRIES 3 // encoders that fail in a row before the video stops until a reset
 #define VIDEO_QUALITY 1 // quality the tiles are known with after a video frame (sent again sharp once still)
 #define STILL_MS 150 // ms a tile stays unchanged before its light version is sent again at the quality of the stream

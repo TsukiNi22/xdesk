@@ -29,6 +29,7 @@ File Description:
     #include "../video/AvCodec.hpp"  // xdesk::platform::AvDecoder
     #include "../net/WebSocket.hpp"  // xdesk::net::WebSocket
     #include "../net/Protocol.hpp"   // xdesk::net::ClientKind, xdesk::net::MouseButton
+    #include "../core/Config.hpp"    // xdesk::core::Config
     #include "../video/H264.hpp"     // xdesk::platform::H264Decoder
     #include "UdpLink.hpp"           // xdesk::client::UdpLink
     #include <QJsonObject>           // QJsonObject

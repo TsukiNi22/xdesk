@@ -41,6 +41,14 @@ class WebSocket: public QObject {
     Q_OBJECT
 
     private:
+        /* RFC 6455 opcodes */
+        static constexpr int OP_CONTINUATION = 0x0;
+        static constexpr int OP_TEXT = 0x1;
+        static constexpr int OP_BINARY = 0x2;
+        static constexpr int OP_CLOSE = 0x8;
+        static constexpr int OP_PING = 0x9;
+        static constexpr int OP_PONG = 0xA;
+
         QSslSocket* _socket = nullptr; // owned (child)
         bool _server = true; // server side: frames received are masked, sent unmasked
         bool _open = false; // handshake done

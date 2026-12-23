@@ -27,6 +27,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>               // _cold, _nodiscard
     #include "../../../net/Exposure.hpp"     // xdesk::net::Endpoint
+    #include "../../../net/Protocol.hpp"     // XDESK_DEFAULT_PORT
     #include <QTableWidget>                  // QTableWidget
     #include <QPushButton>                   // QPushButton
     #include <QStringList>                   // QStringList

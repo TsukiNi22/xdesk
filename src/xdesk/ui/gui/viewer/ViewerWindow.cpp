@@ -23,29 +23,18 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/viewer/ViewerWindow.hpp"
 #include "xdesk/ui/gui/theme/Theme.hpp"
-#include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QVBoxLayout>
 #include <QToolButton>
+#include <QStatusBar>
 #include <algorithm>
 #include <QAction>
 #include <cmath>
 #include <QMenu>
-#include <QFile>
-#include <QDir>
 
 //----------------------------------------------------------------//
 // Window
-
-// The viewer keeps its theme next to the known hosts (config.json belongs to the host)
-static void save_viewer_theme(const QString& theme)
-{
-    QFile file(xdesk::core::Config::configDir() + "/viewer.json");
-
-    (void)QDir().mkpath(xdesk::core::Config::configDir());
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) (void)file.write(QJsonDocument(QJsonObject{{"theme", theme}}).toJson());
-}
 
 void xdesk::ui::gui::ViewerWindow::retheme_(void)
 {

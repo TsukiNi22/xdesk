@@ -31,13 +31,7 @@ File Description:
 #include <cstdint>
 #include <QTimer>
 
-// RFC 6455 opcodes
-static constexpr int OP_CONTINUATION = 0x0;
-static constexpr int OP_TEXT = 0x1;
-static constexpr int OP_BINARY = 0x2;
-static constexpr int OP_CLOSE = 0x8;
-static constexpr int OP_PING = 0x9;
-static constexpr int OP_PONG = 0xA;
+// RFC 6455 handshake
 static const QByteArray WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 xdesk::net::WebSocket::WebSocket(QSslSocket* socket, const bool server, const QByteArray& pending, QObject* parent)

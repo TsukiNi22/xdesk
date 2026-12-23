@@ -261,7 +261,7 @@ public class MainActivity extends Activity {
             String error = "";
             try {
                 Uri uri = Uri.parse(origin);
-                PinTrust trust = new PinTrust("");
+                Pins.PinTrust trust = new Pins.PinTrust("");
                 SSLContext ctx = SSLContext.getInstance("TLS");
                 ctx.init(null, new TrustManager[]{trust}, new SecureRandom());
                 String h = uri.getHost();

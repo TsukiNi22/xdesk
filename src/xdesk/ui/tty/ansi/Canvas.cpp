@@ -151,7 +151,7 @@ static xdesk::ui::tty::Style lowered(const xdesk::ui::tty::Style& style, const x
     } else if (depth == xdesk::ui::tty::ColorDepth::Basic && s.bg.isValid()) {
         // 16 colors: the dark backgrounds are the one of the terminal, the gray ones its bright black
         if (s.bg.lightness() < DARK_BACKGROUND) s.bg = QColor();
-        else if (s.bg.lightness() < GRAY_BACKGROUND && s.bg.hslSaturation() < 160) s.bg = QColor(BASE_COLORS[8]);
+        else if (s.bg.lightness() < GRAY_BACKGROUND && s.bg.hslSaturation() < 160) s.bg = QColor(xdesk::ui::tty::BASE_COLORS[8]);
     }
     return s;
 }

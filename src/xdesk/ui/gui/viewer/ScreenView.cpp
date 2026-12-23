@@ -22,6 +22,7 @@ File Description:
 #include "xdesk/ui/gui/viewer/ScreenView.hpp"
 #include "xdesk/desktop/input/Keymap.hpp"
 #include <QWheelEvent>
+#include <QMainWindow>
 #include <QScrollArea>
 #include <algorithm>
 #include <QKeyEvent>

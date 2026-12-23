@@ -149,7 +149,7 @@ static int basic_index(const QColor& color)
     int distance = 0;
 
     for (int i = 0; i < 16; ++i) {
-        const QColor c(BASE_COLORS[i]);
+        const QColor c(xdesk::ui::tty::BASE_COLORS[i]);
         const int d = (color.red() - c.red()) * (color.red() - c.red()) + (color.green() - c.green()) * (color.green() - c.green()) + (color.blue() - c.blue()) * (color.blue() - c.blue());
         if (i == 0 || d < distance) {best = i; distance = d;}
     }
@@ -279,7 +279,7 @@ QColor xdesk::ui::tty::vt_color(const std::int32_t color)
 {
     if (color == VT_DEFAULT_COLOR || color < 0) return QColor();
     if (color >= VT_TRUECOLOR) return QColor(QRgb(color - VT_TRUECOLOR));
-    if (color < 16) return QColor(BASE_COLORS[color]);
+    if (color < 16) return QColor(xdesk::ui::tty::BASE_COLORS[color]);
     if (color < 232) {
         // 6 x 6 x 6 cube
         const int c = color - 16;
