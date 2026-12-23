@@ -188,6 +188,10 @@ set(SRC_SHARED
     ## Interface (sub-part: ui)
     src/xdesk/ui/Ui.cpp
     src/xdesk/ui/gui/theme/Theme.cpp
+    src/xdesk/ui/gui/theme/palette.cpp
+    src/xdesk/ui/gui/theme/style.cpp
+    src/xdesk/ui/gui/theme/keyboard.cpp
+    src/xdesk/ui/gui/theme/icons.cpp
     src/xdesk/ui/gui/TooltipGuard.cpp
     src/xdesk/ui/gui/host/HostWindow.cpp
     src/xdesk/ui/gui/host/overview.cpp
