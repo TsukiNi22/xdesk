@@ -21,7 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/TerminalWidget.hpp"
-#include "xdesk/ui/gui/Theme.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include <QInputMethodEvent>
 #include <QFontMetrics>
 #include <QApplication>

@@ -27,7 +27,7 @@ File Description:
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/video/AvCodec.hpp"
 #include "xdesk/video/H264.hpp"
-#include "xdesk/ui/gui/Theme.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include <qrcodegen/qrcodegen.hpp>
 #include <QDesktopServices>
 #include <QJsonDocument>

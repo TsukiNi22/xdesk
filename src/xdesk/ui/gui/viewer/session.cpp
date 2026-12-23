@@ -20,7 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/viewer/ViewerWindow.hpp"
-#include "xdesk/ui/gui/Theme.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include <QVBoxLayout>
 #include <QScrollArea>
 #include <QScrollBar>

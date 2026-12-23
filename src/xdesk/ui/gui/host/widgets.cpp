@@ -21,7 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/host/Widgets.hpp"
 #include "xdesk/net/Protocol.hpp"
-#include "xdesk/ui/gui/Theme.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include <qrcodegen/qrcodegen.hpp>
 #include <QHeaderView>
 #include <QHBoxLayout>

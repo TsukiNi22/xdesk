@@ -31,7 +31,7 @@ File Description:
 #include "xdesk/ui/gui/host/HostWindow.hpp"
 #include "xdesk/ui/tty/client/ClientTui.hpp"
 #include "xdesk/ui/tty/host/HostTui.hpp"
-#include "xdesk/ui/gui/Theme.hpp"
+#include "xdesk/ui/gui/theme/Theme.hpp"
 #include "xdesk/host/hub/Host.hpp"
 #include "xdesk/ui/Ui.hpp"
 #include <QCoreApplication>
