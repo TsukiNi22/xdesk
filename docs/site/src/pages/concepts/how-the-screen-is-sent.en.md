@@ -185,4 +185,4 @@ Browsers have no raw UDP: on a far lossy path a web viewer may get **up to 4 web
 | Parity | an xor of 8 pieces that rebuilds one lost piece without asking again |
 | Lane | an extra websocket that only carries video frames |
 
-Sources: `src/xdesk/video/FrameEncoder.cpp`, `src/xdesk/host/stream/Stream.cpp`, `include/xdesk/net/Datagram.hpp`; the measures come from netem emulated links.
+Sources: `src/xdesk/video/frame/FrameEncoder.cpp`, `src/xdesk/host/stream/Stream.cpp`, `include/xdesk/net/Datagram.hpp`; the measures come from netem emulated links.

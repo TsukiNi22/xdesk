@@ -374,7 +374,7 @@ cmake --build build --parallel $(nproc)                       # ./unit_tests at 
 | `tests/xdesk/security/PairingCode.cpp` | plain / proof checks, rotation, length and expiry |
 | `tests/xdesk/security/DeviceRegistry.cpp` | bans, address bans, a `devices.json` edited by hand is refused |
 | `tests/xdesk/net/Protocol.cpp` | binary writer / reader, overflow detection |
-| `tests/xdesk/video/FrameEncoder.cpp` | complete then dirty frames, JPEG round trip, resize, lossless palette tiles, scroll copied exactly, large moves as H.264 then sharp tiles once still |
+| `tests/xdesk/video/frame/FrameEncoder.cpp` | complete then dirty frames, JPEG round trip, resize, lossless palette tiles, scroll copied exactly, large moves as H.264 then sharp tiles once still |
 | `tests/xdesk/video/H264.cpp` | H.264 encode / decode round trip (odd size, key then predicted frames, key frame on demand), quality and size |
 | `tests/xdesk/Desktop.cpp` | command line |
 
