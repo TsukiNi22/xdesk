@@ -174,7 +174,7 @@ set(SRC_SHARED
     src/xdesk/client/UdpLink.cpp
 
     ## Platform (sub-part: platform)
-    src/xdesk/video/FrameEncoder.cpp
+    src/xdesk/video/frame/FrameEncoder.cpp
     src/xdesk/video/H264.cpp
     src/xdesk/video/AvCodec.cpp
     src/xdesk/video/VideoEncoder.cpp

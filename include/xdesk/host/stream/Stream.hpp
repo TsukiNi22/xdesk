@@ -27,7 +27,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                                // _hot, _cold, _nodiscard
     #include "../../desktop/capture/IScreenCapture.hpp"       // xdesk::platform::IScreenCapture
-    #include "../../video/FrameEncoder.hpp"                   // xdesk::platform::FrameEncoder
+    #include "../../video/frame/FrameEncoder.hpp"             // xdesk::platform::FrameEncoder
     #include "FlowControl.hpp"                                // xdesk::host::FlowControl
     #include <QByteArray>                                     // QByteArray
     #include <algorithm>                                      // std::max

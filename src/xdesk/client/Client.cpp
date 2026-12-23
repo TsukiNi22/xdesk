@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/video/FrameEncoder.hpp"
+#include "xdesk/video/frame/FrameEncoder.hpp"
 #include "xdesk/security/Certificate.hpp"
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/client/Client.hpp"

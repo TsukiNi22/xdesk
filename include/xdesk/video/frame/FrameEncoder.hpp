@@ -26,7 +26,7 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>  // _hot, _cold, _nodiscard
-    #include "IVideoEncoder.hpp" // xdesk::platform::IVideoEncoder, create_video_encoder
+    #include "../IVideoEncoder.hpp" // xdesk::platform::IVideoEncoder, create_video_encoder
     #include <QByteArray>       // QByteArray
     #include <functional>       // std::function
     #include <QVector>          // QVector

@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/video/FrameEncoder.hpp"
+#include "xdesk/video/frame/FrameEncoder.hpp"
 #include "xdesk/net/Protocol.hpp"
 #include <unordered_map>
 #include <QElapsedTimer>

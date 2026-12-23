@@ -65,7 +65,7 @@ set(SRC
     xdesk/host/stream/Lanes.cpp
 
     ## Platform (sub-part: platform)
-    xdesk/video/FrameEncoder.cpp
+    xdesk/video/frame/FrameEncoder.cpp
     xdesk/video/H264.cpp
     xdesk/video/AvCodec.cpp
 
