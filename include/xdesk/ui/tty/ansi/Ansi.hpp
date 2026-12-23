@@ -25,21 +25,21 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>          // _hot, _cold, _nodiscard
-    #include "../gui/VtScreen.hpp"      // xdesk::ui::gui::Line, Cell
-    #include <QStringList>              // QStringList
-    #include <functional>               // std::function
-    #include <QByteArray>               // QByteArray
-    #include <QVector>                  // QVector
-    #include <QObject>                  // QObject
-    #include <QString>                  // QString
-    #include <cstdint>                  // std::uint8_t
-    #include <QColor>                   // QColor
-    #include <QPoint>                   // QPoint
-    #include <QTimer>                   // QTimer
-    #include <QList>                    // QList
-    #include <QRect>                    // QRect
-    #include <QSize>                    // QSize
+    #include <utils/utils.hpp>             // _hot, _cold, _nodiscard
+    #include "../../gui/VtScreen.hpp"      // xdesk::ui::gui::Line, Cell
+    #include <QStringList>                 // QStringList
+    #include <functional>                  // std::function
+    #include <QByteArray>                  // QByteArray
+    #include <QVector>                     // QVector
+    #include <QObject>                     // QObject
+    #include <QString>                     // QString
+    #include <cstdint>                     // std::uint8_t
+    #include <QColor>                      // QColor
+    #include <QPoint>                      // QPoint
+    #include <QTimer>                      // QTimer
+    #include <QList>                       // QList
+    #include <QRect>                       // QRect
+    #include <QSize>                       // QSize
 
 namespace xdesk::ui::tty { // namespace start
 //----------------------------------------------------------------//

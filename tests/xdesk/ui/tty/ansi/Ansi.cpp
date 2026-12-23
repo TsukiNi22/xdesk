@@ -20,7 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/ui/tty/Ansi.hpp"
+#include "xdesk/ui/tty/ansi/Ansi.hpp"
 #include <gtest/gtest.h>
 
 TEST(Ansi, SplitsKeysSequencesAndPastes)

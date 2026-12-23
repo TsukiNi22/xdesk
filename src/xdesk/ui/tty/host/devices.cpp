@@ -21,7 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/security/Crypto.hpp"
 #include "xdesk/ui/tty/host/HostTui.hpp"
-#include "xdesk/ui/tty/Paint.hpp"
+#include "xdesk/ui/tty/ansi/Paint.hpp"
 #include <QDateTime>
 #include <algorithm>
 

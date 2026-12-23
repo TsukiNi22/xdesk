@@ -28,7 +28,7 @@ File Description:
     #include <utils/utils.hpp>             // _cold, _nodiscard
     #include "../../../client/Client.hpp"  // xdesk::client::Client, Options
     #include "../../gui/VtScreen.hpp"      // xdesk::ui::gui::VtScreen
-    #include "../Ansi.hpp"                 // xdesk::ui::tty::Terminal, Canvas, Hit
+    #include "../ansi/Ansi.hpp"            // xdesk::ui::tty::Terminal, Canvas, Hit
     #include <QJsonObject>                 // QJsonObject
     #include <QObject>                     // QObject
     #include <QString>                     // QString

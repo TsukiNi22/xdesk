@@ -28,7 +28,7 @@ File Description:
     #include <utils/utils.hpp>                 // _cold, _nodiscard
     #include "../../../host/hub/Host.hpp"      // xdesk::host::Host, Session
     #include "../../gui/VtScreen.hpp"          // xdesk::ui::gui::VtScreen
-    #include "../Ansi.hpp"                     // xdesk::ui::tty::Terminal, Canvas, Style
+    #include "../ansi/Ansi.hpp"                // xdesk::ui::tty::Terminal, Canvas, Style
     #include <QJsonObject>                     // QJsonObject
     #include <QStringList>                     // QStringList
     #include <functional>                      // std::function

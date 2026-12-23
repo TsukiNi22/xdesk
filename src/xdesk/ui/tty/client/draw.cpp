@@ -20,7 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/ui/tty/client/ClientTui.hpp"
-#include "xdesk/ui/tty/Paint.hpp"
+#include "xdesk/ui/tty/ansi/Paint.hpp"
 #include <QDateTime>
 #include <algorithm>
 #include <QImage>

@@ -202,7 +202,7 @@ set(SRC_SHARED
     src/xdesk/ui/gui/viewer/ScreenView.cpp
     src/xdesk/ui/gui/TerminalWidget.cpp
     src/xdesk/ui/gui/VtScreen.cpp
-    src/xdesk/ui/tty/Ansi.cpp
+    src/xdesk/ui/tty/ansi/Ansi.cpp
     src/xdesk/ui/tty/host/HostTui.cpp
     src/xdesk/ui/tty/host/input.cpp
     src/xdesk/ui/tty/host/draw.cpp
@@ -280,7 +280,7 @@ set(HDR_MOC
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/viewer/ViewerWindow.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/viewer/ScreenView.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/gui/VtScreen.hpp
-    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/Ansi.hpp
+    ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/ansi/Ansi.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/client/ClientTui.hpp
     ${CMAKE_SOURCE_DIR}/include/xdesk/ui/tty/host/HostTui.hpp
 )

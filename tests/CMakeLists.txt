@@ -70,7 +70,7 @@ set(SRC
     xdesk/video/AvCodec.cpp
 
     ## User interface (sub-part: ui)
-    xdesk/ui/tty/Ansi.cpp
+    xdesk/ui/tty/ansi/Ansi.cpp
     xdesk/ui/TooltipGuard.cpp
 )
 # Linux only, like SRC_LINUX of the project (never wrapped in an #ifdef)

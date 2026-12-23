@@ -24,7 +24,7 @@ File Description:
 #endif
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xdesk/ui/tty/Ansi.hpp"
+#include "xdesk/ui/tty/ansi/Ansi.hpp"
 #include <qrcodegen/qrcodegen.hpp>
 #include <QRegularExpression>
 #include <QSocketNotifier>
