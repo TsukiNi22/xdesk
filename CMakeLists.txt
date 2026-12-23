@@ -203,6 +203,8 @@ set(SRC_SHARED
     src/xdesk/ui/gui/TerminalWidget.cpp
     src/xdesk/ui/gui/VtScreen.cpp
     src/xdesk/ui/tty/ansi/Ansi.cpp
+    src/xdesk/ui/tty/ansi/Canvas.cpp
+    src/xdesk/ui/tty/ansi/Terminal.cpp
     src/xdesk/ui/tty/host/HostTui.cpp
     src/xdesk/ui/tty/host/input.cpp
     src/xdesk/ui/tty/host/draw.cpp

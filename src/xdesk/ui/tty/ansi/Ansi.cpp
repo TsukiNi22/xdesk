@@ -14,8 +14,7 @@ File Name:
 ##  @file Ansi.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Terminal escapes: colors, capabilities, keys, mouse and QR code
 \**************************************************************/
 
 #ifdef _WIN32
@@ -27,37 +26,9 @@ File Description:
 #include "xdesk/ui/tty/ansi/Ansi.hpp"
 #include <qrcodegen/qrcodegen.hpp>
 #include <QRegularExpression>
-#include <QSocketNotifier>
 #include <functional>
 #include <algorithm>
-#include <QThread>
-#include <cstdio>
 #include <QHash>
-#ifndef _WIN32
-    #include <sys/ioctl.h>
-    #include <termios.h>
-    #include <unistd.h>
-#endif
-
-//----------------------------------------------------------------//
-/* DEFINE */
-
-#define SHOWN_BACKGROUND 45 // lightness from which a background is shown in inverse video without colors (selection, buttons)
-#define DARK_BACKGROUND 25 // lightness under which a background is the one of the terminal with 16 colors
-#define GRAY_BACKGROUND 60 // lightness under which a grayish background is the bright black with 16 colors
-
-// 16 colors of the terminals (the xterm look)
-static const QRgb BASE[16] = {
-    0x000000, 0xcd3131, 0x0dbc79, 0xe5e510, 0x2472c8, 0xbc3fbc, 0x11a8cd, 0xe5e5e5,
-    0x666666, 0xf14c4c, 0x23d18b, 0xf5f543, 0x3b8eea, 0xd670d6, 0x29b8db, 0xffffff,
-};
-
-#ifndef _WIN32
-    static struct termios g_saved; // terminal state before the raw mode
-#else
-    static DWORD g_savedIn = 0; // console modes before the raw mode
-    static DWORD g_savedOut = 0;
-#endif
 
 QByteArray xdesk::ui::tty::move(const int row, const int col)
 {
@@ -191,7 +162,7 @@ static int basic_index(const QColor& color)
     int distance = 0;
 
     for (int i = 0; i < 16; ++i) {
-        const QColor c(BASE[i]);
+        const QColor c(BASE_COLORS[i]);
         const int d = (color.red() - c.red()) * (color.red() - c.red()) + (color.green() - c.green()) * (color.green() - c.green()) + (color.blue() - c.blue()) * (color.blue() - c.blue());
         if (i == 0 || d < distance) {best = i; distance = d;}
     }
@@ -321,7 +292,7 @@ QColor xdesk::ui::tty::vt_color(const std::int32_t color)
 {
     if (color == VT_DEFAULT_COLOR || color < 0) return QColor();
     if (color >= VT_TRUECOLOR) return QColor(QRgb(color - VT_TRUECOLOR));
-    if (color < 16) return QColor(BASE[color]);
+    if (color < 16) return QColor(BASE_COLORS[color]);
     if (color < 232) {
         // 6 x 6 x 6 cube
         const int c = color - 16;
@@ -366,313 +337,4 @@ QStringList xdesk::ui::tty::qr_lines(const QString& text, const bool unicode)
         lines.append(line);
     }
     return lines;
-}
-
-//----------------------------------------------------------------//
-// Canvas
-
-void xdesk::ui::tty::Canvas::resize(const int w, const int h)
-{
-    this->_w = std::max(0, w);
-    this->_h = std::max(0, h);
-    this->_cells = QVector<TextCell>(static_cast<qsizetype>(this->_w) * this->_h);
-}
-
-void xdesk::ui::tty::Canvas::clear(const Style& style)
-{
-    for (TextCell& cell: this->_cells)
-        cell = TextCell{U' ', style};
-}
-
-int xdesk::ui::tty::Canvas::text(const int x, const int y, const QString& text, const Style& style, const int max)
-{
-    const QList<uint> codes = text.toUcs4();
-    const int limit = max < 0 ? this->_w : std::min(this->_w, x + max);
-    int col = x;
-
-    if (y < 0 || y >= this->_h) return x;
-    for (qsizetype i = 0; i < codes.size() && col < limit; ++i) {
-        const char32_t ch = static_cast<char32_t>(codes[i]);
-        if (ch < 0x20 || ch == 0x7F) continue;
-        if (col >= 0) {
-            // Cut text: the last visible cell shows an ellipsis
-            const bool cut = col == limit - 1 && i + 1 < codes.size();
-            this->at(col, y) = TextCell{cut ? U'…' : ch, style};
-        }
-        ++col;
-    }
-    return col;
-}
-
-void xdesk::ui::tty::Canvas::fill(const QRect& area, const Style& style, const char32_t ch)
-{
-    const QRect r = area.intersected(QRect(0, 0, this->_w, this->_h));
-
-    for (int y = r.top(); y <= r.bottom(); ++y)
-        for (int x = r.left(); x <= r.right(); ++x)
-            this->at(x, y) = TextCell{ch, style};
-}
-
-void xdesk::ui::tty::Canvas::box(const QRect& area, const QString& title, const Style& border, const Style& inside)
-{
-    const QRect r = area.intersected(QRect(0, 0, this->_w, this->_h));
-
-    if (r.width() < 2 || r.height() < 2) return;
-    this->fill(r, inside);
-    for (int x = r.left() + 1; x < r.right(); ++x) {
-        this->at(x, r.top()) = TextCell{U'─', border};
-        this->at(x, r.bottom()) = TextCell{U'─', border};
-    }
-    for (int y = r.top() + 1; y < r.bottom(); ++y) {
-        this->at(r.left(), y) = TextCell{U'│', border};
-        this->at(r.right(), y) = TextCell{U'│', border};
-    }
-    this->at(r.left(), r.top()) = TextCell{U'╭', border};
-    this->at(r.right(), r.top()) = TextCell{U'╮', border};
-    this->at(r.left(), r.bottom()) = TextCell{U'╰', border};
-    this->at(r.right(), r.bottom()) = TextCell{U'╯', border};
-    if (!title.isEmpty()) {
-        Style strong = border;
-        strong.bold = true;
-        (void)this->text(r.left() + 2, r.top(), " " + title + " ", strong, r.width() - 4);
-    }
-}
-
-QRect xdesk::ui::tty::Canvas::card(const QRect& area, const QString& title, const Style& border, const Style& heading, const QString& note, const Style& noteStyle)
-{
-    if (area.width() < 6 || area.height() < 2) return QRect();
-    this->box(area, "", border, Style());
-    if (!note.isEmpty() && note.size() + title.size() + 10 < area.width())
-        (void)this->text(area.right() - static_cast<int>(note.size()) - 3, area.top(), " " + note + " ", noteStyle);
-    if (!title.isEmpty()) (void)this->text(area.left() + 2, area.top(), " " + title + " ", heading, area.width() - 4);
-    return area.adjusted(2, 1, -2, -1);
-}
-
-void xdesk::ui::tty::Canvas::selectRow(const QRect& row, const Style& fill, const Style& bar)
-{
-    const QRect r = row.intersected(QRect(0, 0, this->_w, this->_h));
-
-    if (!r.isValid()) return;
-    const TextCell right = this->at(r.right(), r.top());
-    this->fill(r, fill);
-    this->at(r.left(), r.top()) = TextCell{U'▌', bar};
-    if (right.ch == U'│') this->at(r.right(), r.top()) = right;
-}
-
-void xdesk::ui::tty::Canvas::vtLine(const int x, const int y, const gui::Line& line, const int max)
-{
-    if (y < 0 || y >= this->_h) return;
-    for (int i = 0; i < line.size() && i < max && x + i < this->_w; ++i) {
-        const gui::Cell& cell = line[i];
-        Style style;
-        style.fg = vt_color(cell.fg);
-        style.bg = vt_color(cell.bg);
-        style.bold = cell.attr & gui::Bold;
-        style.dim = cell.attr & gui::Dim;
-        style.underline = cell.attr & gui::Underline;
-        style.inverse = cell.attr & gui::Inverse;
-        this->at(x + i, y) = TextCell{(cell.attr & gui::WideTail) ? char32_t(0) : cell.ch, style};
-    }
-}
-
-// Style lowered to what the terminal shows
-static xdesk::ui::tty::Style lowered(const xdesk::ui::tty::Style& style, const xdesk::ui::tty::ColorDepth depth)
-{
-    xdesk::ui::tty::Style s = style;
-
-    if (depth == xdesk::ui::tty::ColorDepth::None) {
-        // No color: a light background (selection, buttons, banners) becomes an inverse video
-        if (s.bg.isValid() && s.bg.lightness() >= SHOWN_BACKGROUND) s.inverse = !s.inverse;
-        s.fg = QColor();
-        s.bg = QColor();
-    } else if (depth == xdesk::ui::tty::ColorDepth::Basic && s.bg.isValid()) {
-        // 16 colors: the dark backgrounds are the one of the terminal, the gray ones its bright black
-        if (s.bg.lightness() < DARK_BACKGROUND) s.bg = QColor();
-        else if (s.bg.lightness() < GRAY_BACKGROUND && s.bg.hslSaturation() < 160) s.bg = QColor(BASE[8]);
-    }
-    return s;
-}
-
-QByteArray xdesk::ui::tty::Canvas::row(const int y, const Capabilities& caps) const
-{
-    QByteArray out = "\x1b[0m";
-    Style current;
-    bool first = true;
-
-    out.reserve(this->_w * 4 + 16);
-    for (int x = 0; x < this->_w; ++x) {
-        const TextCell& cell = this->_cells[static_cast<qsizetype>(y) * this->_w + x];
-        if (cell.ch == 0) continue;
-        const Style s = caps.colors == ColorDepth::True ? cell.style : lowered(cell.style, caps.colors);
-        if (first || !(s == current)) {
-            // Attributes changed: full reset, else only the colors
-            if (first || s.bold != current.bold || s.dim != current.dim || s.underline != current.underline || s.inverse != current.inverse) {
-                out += "\x1b[0";
-                if (s.bold) out += ";1";
-                if (s.dim) out += ";2";
-                if (s.underline) out += ";4";
-                if (s.inverse) out += ";7";
-                out += "m";
-                out += sgr_color(s.fg, caps.colors, false);
-                out += sgr_color(s.bg, caps.colors, true);
-            } else {
-                if (s.fg != current.fg) out += s.fg.isValid() ? sgr_color(s.fg, caps.colors, false) : QByteArray("\x1b[39m");
-                if (s.bg != current.bg) out += s.bg.isValid() ? sgr_color(s.bg, caps.colors, true) : QByteArray("\x1b[49m");
-            }
-            current = s;
-            first = false;
-        }
-        if (cell.ch < 0x80) out += static_cast<char>(cell.ch);
-        else if (!caps.unicode) out += ascii_of(cell.ch);
-        else out += QString::fromUcs4(&cell.ch, 1).toUtf8();
-    }
-    out += "\x1b[0m";
-    return out;
-}
-
-xdesk::ui::tty::Terminal::Terminal(QObject* parent)
-: QObject(parent)
-{
-    this->_size = this->size();
-    this->_caps = detect_capabilities();
-    QObject::connect(&this->_poll, &QTimer::timeout, this, [this]() {
-        const QSize current = this->size();
-        if (current == this->_size) return;
-        this->_size = current;
-        this->_shown.clear(); // the terminal reflowed or cleared its screen
-        emit this->resized(current);
-    });
-    this->_poll.start(250);
-
-    // Keyboard bytes
-    #ifdef _WIN32
-        QThread* reader = QThread::create([this]() {
-            HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
-            char buffer[4096];
-            DWORD count = 0;
-            while (ReadFile(in, buffer, sizeof(buffer), &count, nullptr) && count > 0) {
-                const QByteArray data(buffer, static_cast<qsizetype>(count));
-                QMetaObject::invokeMethod(this, [this, data]() {emit this->input(data);}, Qt::QueuedConnection);
-            }
-        });
-        reader->setParent(this);
-        reader->start();
-        this->_reader = reader;
-    #else
-        QSocketNotifier* notifier = new QSocketNotifier(STDIN_FILENO, QSocketNotifier::Read, this);
-        QObject::connect(notifier, &QSocketNotifier::activated, this, [this, notifier]() {
-            char buffer[4096];
-            const ssize_t count = ::read(STDIN_FILENO, buffer, sizeof(buffer));
-            if (count <= 0) {notifier->setEnabled(false); return;}
-            emit this->input(QByteArray(buffer, static_cast<qsizetype>(count)));
-        });
-        this->_reader = notifier;
-    #endif
-}
-
-xdesk::ui::tty::Terminal::~Terminal()
-{
-    this->restore();
-    #ifdef _WIN32
-        // The reader is blocked in ReadFile: the process exit ends it
-        if (this->_reader) static_cast<QThread*>(this->_reader)->setParent(nullptr);
-    #endif
-}
-
-bool xdesk::ui::tty::Terminal::isTty(void)
-{
-    #ifdef _WIN32
-        return _isatty(_fileno(stdin)) && _isatty(_fileno(stdout));
-    #else
-        return isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
-    #endif
-}
-
-void xdesk::ui::tty::Terminal::enableRaw(void)
-{
-    if (this->_raw) return;
-    #ifdef _WIN32
-        HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
-        HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
-        GetConsoleMode(in, &g_savedIn);
-        GetConsoleMode(out, &g_savedOut);
-        SetConsoleMode(in, ENABLE_VIRTUAL_TERMINAL_INPUT | ENABLE_WINDOW_INPUT);
-        SetConsoleMode(out, g_savedOut | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN);
-        SetConsoleOutputCP(CP_UTF8);
-    #else
-        struct termios raw;
-        if (tcgetattr(STDIN_FILENO, &g_saved) != 0) return;
-        raw = g_saved;
-        cfmakeraw(&raw);
-        raw.c_oflag |= OPOST | ONLCR; // keep \n -> \r\n for the panel output
-        tcsetattr(STDIN_FILENO, TCSANOW, &raw);
-    #endif
-    this->_raw = true;
-}
-
-void xdesk::ui::tty::Terminal::enterAlternate(void)
-{
-    this->_alternate = true;
-    this->_shown.clear();
-    this->write("\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[2J");
-    if (this->_caps.mouse) this->write("\x1b[?1004h"); // focus reports (ESC [ I / ESC [ O): the host pauses the remote input while the panel is used
-}
-
-void xdesk::ui::tty::Terminal::setMouse(const bool enabled, const bool motion)
-{
-    if (!this->_caps.mouse) return;
-    if (!enabled) this->write("\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l");
-    else this->write(motion ? QByteArray("\x1b[?1000h\x1b[?1003h\x1b[?1006h") : QByteArray("\x1b[?1003l\x1b[?1000h\x1b[?1006h"));
-}
-
-void xdesk::ui::tty::Terminal::present(const Canvas& canvas, const QPoint& cursor)
-{
-    QByteArray out = "\x1b[?2026h\x1b[?25l"; // synchronized output: the terminal shows the frame at once (ignored when unknown)
-
-    if (this->_shown.size() != canvas.height()) {
-        this->_shown = QVector<QByteArray>(canvas.height());
-        out += "\x1b[0m\x1b[2J";
-    }
-    for (int y = 0; y < canvas.height(); ++y) {
-        QByteArray row = canvas.row(y, this->_caps);
-        if (row == this->_shown[y]) continue;
-        out += move(y + 1, 1) + row;
-        this->_shown[y] = std::move(row);
-    }
-    if (cursor.x() >= 0 && cursor.y() >= 0) out += move(cursor.y() + 1, cursor.x() + 1) + "\x1b[?25h";
-    out += "\x1b[?2026l";
-    this->write(out);
-}
-
-void xdesk::ui::tty::Terminal::restore(void)
-{
-    if (this->_alternate) this->write("\x1b[?1004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?1l\x1b[0m\x1b[?25h\x1b[?1049l");
-    this->_alternate = false;
-    if (!this->_raw) return;
-    #ifdef _WIN32
-        SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), g_savedIn);
-        SetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), g_savedOut);
-    #else
-        tcsetattr(STDIN_FILENO, TCSANOW, &g_saved);
-    #endif
-    this->_raw = false;
-}
-
-void xdesk::ui::tty::Terminal::write(const QByteArray& data)
-{
-    std::fwrite(data.constData(), 1, static_cast<std::size_t>(data.size()), stdout);
-    std::fflush(stdout);
-}
-
-QSize xdesk::ui::tty::Terminal::size(void) const
-{
-    #ifdef _WIN32
-        CONSOLE_SCREEN_BUFFER_INFO info;
-        if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info))
-            return QSize(info.srWindow.Right - info.srWindow.Left + 1, info.srWindow.Bottom - info.srWindow.Top + 1);
-    #else
-        struct winsize ws;
-        if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) return QSize(ws.ws_col, ws.ws_row);
-    #endif
-    return QSize(80, 24);
 }
