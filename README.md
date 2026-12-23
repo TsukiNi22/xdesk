@@ -1,7 +1,7 @@
 # xdesk
 
 > [!TIP]
-> Documentation [TsukiNi22/xdesk](https://tsukini22.github.io/xdesk/docs/) (v1.9.3): user guide, concepts, commands, settings, protocol, security (searchable, EN / FR) and the interactive project graph.
+> Documentation [TsukiNi22/xdesk](https://tsukini22.github.io/xdesk/docs/) (v1.9.4): user guide, concepts, commands, settings, protocol, security (searchable, EN / FR) and the interactive project graph.
 
 Remote desktop and remote terminal in **one binary** for Windows and Unix: run `xdesk` on a PC, give its one time code, and someone can see / control its screen or open terminals on it, from the native viewer (Qt or terminal), a browser or the Android app.
 Every connection is end to end **TLS 1.3 with a post-quantum hybrid key exchange (X25519 + ML-KEM-768)**, the code is proven with **Argon2id** bound to the host certificate, and the person in front of the PC sees everything each session does, live, and decides who stays (trust, kick, ban).
@@ -290,12 +290,15 @@ cmake --build $BUILD_DIR --target get_unregistered_files  # .cpp files missing f
 | `src/xdesk/` | `main.cpp`, `Desktop-init.cpp` (arguments), `Desktop.cpp` (commands) |
 | `src/xdesk/core/` | `Config` (settings, folders), `AuditLog` |
 | `src/xdesk/security/` | `Crypto` (Argon2id, HMAC, TLS), `Certificate`, `PairingCode`, `DeviceRegistry`, `IntegrityGuard` |
-| `src/xdesk/net/` | `Protocol`, `WebSocket` (RFC 6455 over TLS), `Server` (https + api + upgrade), `Exposure` (LAN, tunnels, discovery) |
-| `src/xdesk/host/` | `Host` (auth, rights, bans, terminals, tamper reaction), `Session`, `Stream` (capture thread) |
+| `src/xdesk/net/` | `Protocol`, `WebSocket` (RFC 6455 over TLS), `Server` (https + api + upgrade), `Exposure` (LAN, tunnels, discovery), `Datagram` |
+| `src/xdesk/host/` | `hub/` (`Host`: auth, rights, bans, terminals, tamper reaction), `stream/` (capture thread, lanes, flow control), `Session`, `UdpServer` |
 | `src/xdesk/client/` | `Client` (pinning, proof, frames, inputs, terminals) |
-| `src/xdesk/platform/` | `FrameEncoder`, capture (Qt, `linux/PortalCapture`, `windows/DxgiCapture`), input (`linux/UInputInjector`, `XTestInjector`, `windows/SendInputInjector`), terminals (`unix/PtyTerminal`, `windows/ConPtyTerminal`), `Keymap` |
-| `src/xdesk/ui/` | `gui/` (Qt: `HostWindow`, `ViewerWindow`, `TerminalWidget` + `VtScreen` emulator, `Theme`), `tty/` (`HostTui`, `ClientTui`, `Ansi`) |
-| `web/` | Web client (embedded in the binary), xterm.js and jsQR in `web/vendor/` |
+| `src/xdesk/video/` | `frame/` (`FrameEncoder`, JPEG, tiles), `H264`, `AvCodec`, `VideoEncoder` |
+| `src/xdesk/desktop/` | `capture/` (screen), `input/` (injection, `Keymap`), `terminal/`, `Clipboard` |
+| `src/xdesk/platform/` | `linux/` (portal capture, uinput, XTest), `windows/` (DXGI, SendInput, ConPTY), `unix/` (pseudo terminals) |
+| `src/xdesk/ui/gui/` | `host/` (Qt panel, one file per page), `viewer/`, `theme/`, `TerminalWidget` + `VtScreen` emulator |
+| `src/xdesk/ui/tty/` | `host/` (terminal panel), `client/` (terminal viewer), `ansi/` (escapes, canvas, terminal device) |
+| `web/` | Web client (embedded in the binary): `js/` one file per domain, xterm.js and jsQR in `web/vendor/` |
 | `android/` | Android application (WebView with certificate pinning and auto update, `assets/scan.html` QR code scanner) |
 | `third_party/qrcodegen/` | QR code encoder of the host panel (Nayuki, MIT) |
 | `third_party/pipewire/` | PipeWire / SPA headers used by the Wayland capture (MIT, the library is loaded at run time) |

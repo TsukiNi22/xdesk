@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v1.9.4 - 2026-12-23
+### Changed
+- Sources grouped by domain (`host/hub`, `host/stream`, `video/frame`, `desktop/`, `ui/gui/{host,viewer,theme}`, `ui/tty/{host,client,ansi}`), large files split by responsibility
+- Web client: `app.js` split into one file per domain under `web/js/`
+- Android: certificate pinning and updates in their own classes
+- No change of behavior, command, setting, protocol or file format
+
 ## v1.9.3 - 2026-12-22
 ### Changed
 - A text sent to the computer is typed at about 200 characters per second on Linux (`uinput`), 16384 characters at most (the viewer says when it is cut)

@@ -32,12 +32,15 @@ The optional backends are detected by CMake (`xdesk backends: dbus=... pipewire=
 | Path | Content |
 |---|---|
 | `src/xdesk/core/` | `Config` (settings, folders), `AuditLog` |
-| `src/xdesk/security/` | `Crypto`, `Certificate`, `PairingCode`, `DeviceRegistry`, `IntegrityGuard` |
-| `src/xdesk/net/` | `Protocol`, `WebSocket`, `Server`, `Exposure`, `Datagram` |
-| `src/xdesk/host/` | `Host` (auth, rights, bans, terminals, tamper reaction), `Session`, `Stream` |
+| `src/xdesk/security/` | `Crypto` (Argon2id, HMAC, TLS), `Certificate`, `PairingCode`, `DeviceRegistry`, `IntegrityGuard` |
+| `src/xdesk/net/` | `Protocol`, `WebSocket` (RFC 6455 over TLS), `Server` (https + api + upgrade), `Exposure` (LAN, tunnels, discovery), `Datagram` |
+| `src/xdesk/host/` | `hub/` (`Host`: auth, rights, bans, terminals, tamper reaction), `stream/` (capture thread, lanes, flow control), `Session`, `UdpServer` |
 | `src/xdesk/client/` | `Client` (pinning, proof, frames, inputs, terminals) |
-| `src/xdesk/platform/` | `FrameEncoder`, capture, input injection, pseudo terminals, `Keymap` |
-| `src/xdesk/ui/` | `gui/` (Qt panel, viewer, VT emulator), `tty/` (terminal panel and client) |
+| `src/xdesk/video/` | `frame/` (`FrameEncoder`, JPEG, tiles), `H264`, `AvCodec`, `VideoEncoder` |
+| `src/xdesk/desktop/` | `capture/` (screen), `input/` (injection, `Keymap`), `terminal/`, `Clipboard` |
+| `src/xdesk/platform/` | `linux/` (portal capture, uinput, XTest), `windows/` (DXGI, SendInput, ConPTY), `unix/` (pseudo terminals) |
+| `src/xdesk/ui/gui/` | `host/` (Qt panel, one file per page), `viewer/`, `theme/`, `TerminalWidget` + `VtScreen` emulator |
+| `src/xdesk/ui/tty/` | `host/` (terminal panel), `client/` (terminal viewer), `ansi/` (escapes, canvas, terminal device) |
 | `web/`, `android/` | web client (embedded in the binary), Android app |
 | `docs/site/` | sources of this site (Markdown + `gen/` generators) |
 
