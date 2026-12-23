@@ -182,6 +182,12 @@ set(SRC_SHARED
     src/xdesk/ui/gui/Theme.cpp
     src/xdesk/ui/gui/TooltipGuard.cpp
     src/xdesk/ui/gui/host/HostWindow.cpp
+    src/xdesk/ui/gui/host/overview.cpp
+    src/xdesk/ui/gui/host/sessions.cpp
+    src/xdesk/ui/gui/host/devices.cpp
+    src/xdesk/ui/gui/host/logs.cpp
+    src/xdesk/ui/gui/host/settings.cpp
+    src/xdesk/ui/gui/host/widgets.cpp
     src/xdesk/ui/gui/ViewerWindow.cpp
     src/xdesk/ui/gui/TerminalWidget.cpp
     src/xdesk/ui/gui/VtScreen.cpp
