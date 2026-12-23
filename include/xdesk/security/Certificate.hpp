@@ -26,7 +26,7 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>  // _cold, _nodiscard
-    #include "Crypto.hpp"      // xdesk::security::sha256, hmac_sha256, normalize_code, constant_equal
+    #include "Crypto.hpp"       // xdesk::security::sha256, hmac_sha256, normalize_code, constant_equal
     #include <QSslCertificate>  // QSslCertificate
     #include <QByteArray>       // QByteArray
     #include <QSslKey>          // QSslKey

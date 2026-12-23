@@ -21,8 +21,8 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/viewer/ViewerWindow.hpp"
 #include "xdesk/ui/gui/theme/Theme.hpp"
-#include "xdesk/core/Config.hpp"
 #include "xdesk/net/Exposure.hpp"
+#include "xdesk/core/Config.hpp"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QHBoxLayout>

@@ -25,10 +25,10 @@ File Description:
 
     /* type */
     #define _Attribute
-    #include <utils/utils.hpp>  // _cold, _nodiscard
+    #include <utils/utils.hpp>    // _cold, _nodiscard
     #include "../core/Config.hpp" // xdesk::core::Config
-    #include <QString>          // QString
-    #include <QList>            // QList
+    #include <QString>            // QString
+    #include <QList>              // QList
 
 namespace xdesk::host { // namespace start
 //----------------------------------------------------------------//
