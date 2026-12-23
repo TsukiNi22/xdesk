@@ -158,6 +158,14 @@ set(SRC_SHARED
     src/xdesk/host/UdpServer.cpp
     src/xdesk/host/stream/Lanes.cpp
     src/xdesk/host/hub/Host.cpp
+    src/xdesk/host/hub/capture.cpp
+    src/xdesk/host/hub/auth.cpp
+    src/xdesk/host/hub/control.cpp
+    src/xdesk/host/hub/input.cpp
+    src/xdesk/host/hub/terminals.cpp
+    src/xdesk/host/hub/sessions.cpp
+    src/xdesk/host/hub/devices.cpp
+    src/xdesk/host/hub/focus.cpp
     src/xdesk/host/stream/Compress.cpp
     src/xdesk/host/Bench.cpp
 
