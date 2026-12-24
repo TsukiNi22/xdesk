@@ -200,6 +200,23 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/xdesk
 Description: Project xdesk (debug)
 
+Package: mingw64-xdesk-db-pre
+Version: 1.9.6-8
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 219243
+Conflicts: mingw64-xdesk-db, mingw64-xdesk-as, mingw64-xdesk-as-pre, mingw64-xdesk-op, mingw64-xdesk-op-pre
+Breaks: mingw64-xdesk-db, mingw64-xdesk-as, mingw64-xdesk-as-pre, mingw64-xdesk-op, mingw64-xdesk-op-pre
+Filename: pool/main/mingw64-xdesk-db-pre-1.9.6-win64-bin.deb
+Size: 45958520
+MD5sum: 541b9db62ced49e38cf5acc8025d7a5e
+SHA1: 6f7bea55442549a0fbb86086cde373f22b095c7d
+SHA256: 0a3a869d34944b7b0b67d4455562e525d90457a505660fce6eac4a004af02d08
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xdesk
+Description: Project xdesk (debug)
+
 Package: mingw64-xdesk-op
 Version: 1.0.0-1
 Architecture: all
@@ -307,6 +324,23 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/xdesk
 Description: Project xdesk (optimized)
 
+Package: mingw64-xdesk-op-pre
+Version: 1.9.6-8
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 23751
+Conflicts: mingw64-xdesk-db, mingw64-xdesk-db-pre, mingw64-xdesk-as, mingw64-xdesk-as-pre, mingw64-xdesk-op
+Breaks: mingw64-xdesk-db, mingw64-xdesk-db-pre, mingw64-xdesk-as, mingw64-xdesk-as-pre, mingw64-xdesk-op
+Filename: pool/main/mingw64-xdesk-op-pre-1.9.6-win64-bin.deb
+Size: 7895700
+MD5sum: 2a9a8161e65079be028832a263e4114d
+SHA1: 3b1c6fa639e46b924c527e7e3c844d974cdeecb9
+SHA256: 51e8b81aefa3e49c63bc20d7ff155613c780c9b051fa73e3abf44ba3dba233c8
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xdesk
+Description: Project xdesk (optimized)
+
 Package: mingw64-xdesk-pre
 Version: 1.9.4-6
 Architecture: all
@@ -320,6 +354,24 @@ Size: 644
 MD5sum: c61d6b17f997c056311a6995db55d55f
 SHA1: e9f3aba70a45e15bbac2a021f0df3318831ede1d
 SHA256: 74086b287ca2e193834712b054e67036d5673c4ad1f72d96be9cffd1d3924c23
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xdesk
+Description: Project xdesk (global)
+
+Package: mingw64-xdesk-pre
+Version: 1.9.6-8
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 8
+Depends: mingw64-xdesk-op-pre (= 1.9.6-8)
+Conflicts: mingw64-xdesk
+Breaks: mingw64-xdesk
+Filename: pool/main/mingw64-xdesk-pre-1.9.6-win64.deb
+Size: 644
+MD5sum: 7f570b8e035c7c285027114d1ee3e3a0
+SHA1: ae74c910030a193e06fd0bce393ebe5177272812
+SHA256: bad8fd4b99a4cc34514f8732617103cc699a26dad804a1497dd627141f2803d1
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xdesk
@@ -522,6 +574,23 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/xdesk
 Description: Project xdesk (asan)
 
+Package: xdesk-as-pre
+Version: 1.9.6-8
+Maintainer: TsukiNi22
+Installed-Size: 45464
+Suggests: libopenh264-8
+Conflicts: xdesk-db, xdesk-db-pre, xdesk-as, xdesk-op, xdesk-op-pre
+Breaks: xdesk-db, xdesk-db-pre, xdesk-as, xdesk-op, xdesk-op-pre
+Filename: pool/main/xdesk-as-pre-1.9.6-Linux-bin.deb
+Size: 15634190
+MD5sum: 3078af1e6cf84c1906e9850667563c27
+SHA1: 6c3b172d78adacef7e37d12b7f68722a8d105a0e
+SHA256: 7e156c19a23214b2dbfd76ea73d0d6be8f0d87967d0393ede0307093d235e7da
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xdesk
+Description: Project xdesk (asan)
+
 Package: xdesk-db
 Version: 1.0.0-1
 Maintainer: TsukiNi22
@@ -624,6 +693,23 @@ Size: 13261718
 MD5sum: 052f2061a0380cd48846390c573375ac
 SHA1: f16489f231e22c74d930dc197881d6578fb907fd
 SHA256: 11e8c238a436c16b51b3466e57487a18a4d8da06a3aa654d8809e4cefa2ec5d8
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xdesk
+Description: Project xdesk (debug)
+
+Package: xdesk-db-pre
+Version: 1.9.6-8
+Maintainer: TsukiNi22
+Installed-Size: 37356
+Suggests: libopenh264-8, gdb
+Conflicts: xdesk-db, xdesk-as, xdesk-as-pre, xdesk-op, xdesk-op-pre
+Breaks: xdesk-db, xdesk-as, xdesk-as-pre, xdesk-op, xdesk-op-pre
+Filename: pool/main/xdesk-db-pre-1.9.6-Linux-bin.deb
+Size: 13261704
+MD5sum: 32f3f5b0370e2d2ac2ee8317db56fbf8
+SHA1: 1552949ce470cb9560b1d97ca52fcfa350e2d361
+SHA256: 74c9357f6c311ae809ff34b40a974155ddd36e25be1ee1bbf0293344510f43b1
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xdesk
@@ -736,6 +822,23 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/xdesk
 Description: Project xdesk (optimized)
 
+Package: xdesk-op-pre
+Version: 1.9.6-8
+Maintainer: TsukiNi22
+Installed-Size: 3211
+Suggests: libopenh264-8
+Conflicts: xdesk-db, xdesk-db-pre, xdesk-as, xdesk-as-pre, xdesk-op
+Breaks: xdesk-db, xdesk-db-pre, xdesk-as, xdesk-as-pre, xdesk-op
+Filename: pool/main/xdesk-op-pre-1.9.6-Linux-bin.deb
+Size: 1257938
+MD5sum: 19cc0018c12b793e83ca12315dc1ede7
+SHA1: d237b1008edf629ff66dbd94356669cf9d1d531e
+SHA256: bc3a8cf4f5717ccbb4eca6027060aad9da628b98b8195fc520f0c0bf52eeeb73
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xdesk
+Description: Project xdesk (optimized)
+
 Package: xdesk-pre
 Version: 1.9.4-6
 Maintainer: TsukiNi22
@@ -748,6 +851,23 @@ Size: 598
 MD5sum: 8115c0a23c795dfd797d55e11b0e4b65
 SHA1: 90a29448a9cfaa57596d94fb4aeea423780e2f04
 SHA256: b56d2b317d27b3d14b443c1bd82b2074a33b76b1d7fe0772d4b15ce40c2180dc
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xdesk
+Description: Project xdesk (global)
+
+Package: xdesk-pre
+Version: 1.9.6-8
+Maintainer: TsukiNi22
+Installed-Size: 4
+Depends: xdesk-op-pre (= 1.9.6-8)
+Conflicts: xdesk
+Breaks: xdesk
+Filename: pool/main/xdesk-pre-1.9.6-Linux.deb
+Size: 598
+MD5sum: b8bca686fb137eea7b24ad814f95c30d
+SHA1: cd652acba69714ee4188ac5e6d2efc1cae131f82
+SHA256: 39be7484e60204299ac895469274ff10562874f07515f79b04d78f9a99994d32
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/xdesk
