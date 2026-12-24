@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [pre-release]
 ### Fixed
 - Releases carry the Windows files (`install.ps1` downloads a zip that no release had)
+- Windows: the texts are written in UTF-8 on the console
 
 ### Added
 - Windows: installer (`xdesk-windows-x64-setup.exe`), icon and version of `xdesk.exe`, `licenses/` of every shipped DLL

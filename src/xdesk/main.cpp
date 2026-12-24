@@ -10,6 +10,9 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
+#ifdef _WIN32
+    #include <windows.h> // SetConsoleOutputCP (before libutils: its _unused macro clashes)
+#endif
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
@@ -19,6 +22,10 @@ File Description:
 
 _cold int main(int argc, char* argv[])
 {
+    #ifdef _WIN32
+        SetConsoleOutputCP(CP_UTF8); // the texts hold non-ASCII characters
+    #endif
+
     // Init core class ...
     xdesk::Desktop core;
 
