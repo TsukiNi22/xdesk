@@ -31,6 +31,7 @@ cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cma
 cmake --build build-windows --parallel $(nproc)          # xdesk.exe à la racine
 cmake --build build-windows --target package_release    # RPM / DEB mingw64-xdesk*
 scripts/bundle_windows.sh                                # dist/xdesk-windows-x64.zip (exe + dll Qt / OpenSSL + install.ps1)
+scripts/bundle_windows.sh --installer                    # et le setup (NSIS): dist/xdesk-windows-x64-setup.exe
 ```
 
 Il faut `mingw64-gcc-c++ mingw64-qt6-qtbase mingw64-openssl mingw64-libjpeg-turbo mingw64-libutils` (Fedora). H.264 sous Windows : la `openh264-2.6.x-win64.dll` de Cisco à côté de `xdesk.exe`.

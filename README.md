@@ -387,7 +387,7 @@ cmake --build build --parallel $(nproc)                       # ./unit_tests at 
 
 > [!WARNING]
 > - Wayland: the real time capture uses the PipeWire library of the system (loaded at run time; without it: portal screenshots, about 1 FPS); the capture only starts with the first viewer (the portal asks the screen share then, once: it remembers it) and stops 15 s after the last one; the remote control needs `/dev/uinput` (`scripts/install.sh --uinput`), else the panel shows `Input: unavailable` and the sessions stay view only.
-> - Windows: the build needs `mingw64-qt6-qtbase` (`scripts/bundle_windows.sh`); the code is checked with MinGW but not yet run on a real Windows.
+> - Windows: the build needs `mingw64-qt6-qtbase` (`scripts/bundle_windows.sh`); the CI installs, starts and uninstalls the setup on a real Windows; screen capture and remote input are not tested there.
 > - The web client cannot read the certificate: it sends the code inside TLS (no Argon2id binding) - prefer the native clients on untrusted networks.
 
 ## Pre-commit hook

@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [pre-release] (empty)
+
+## v1.9.5 - 2026-12-24
 ### Fixed
 - Releases carry the Windows files (`install.ps1` downloads a zip that no release had)
 - Windows: the texts are written in UTF-8 on the console
@@ -185,6 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A device trusted again after a ban still asked the code at each connection without saying why (the ban erases its key): its state shows `trusted · code once`, that one code needs no approval and gives it a new key
 - `scripts/install.sh --uinput`: the remote control works at once for the user at the screen (`uaccess`), no new login needed
 
+[v1.9.5]: https://github.com/TsukiNi22/xdesk/compare/v1.9.4...v1.9.5
 [v1.9.4]: https://github.com/TsukiNi22/xdesk/compare/v1.9.3...v1.9.4
 [v1.9.3]: https://github.com/TsukiNi22/xdesk/compare/v1.9.2...v1.9.3
 [v1.9.2]: https://github.com/TsukiNi22/xdesk/compare/v1.9.1...v1.9.2
