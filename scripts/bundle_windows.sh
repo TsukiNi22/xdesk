@@ -116,7 +116,13 @@ echo "bundle_windows: $ZIP ($(du -h "$ZIP" | cut -f1))"
 if [[ "$INSTALLER" -eq 1 ]]; then
     VERSION="$(sed -n 's/^project(${TARGET} VERSION \([0-9.]*\) .*/\1/p' "$ROOT/CMakeLists.txt")"
     [[ -n "$VERSION" ]] || die "version not found in CMakeLists.txt"
+    # What the uninstaller removes: the files of the bundle, then their folders (deepest first, only when empty)
+    FILES="$ROOT/dist/xdesk-windows-x64-uninstall.nsh"
+    {
+        find "$DIST" -type f -printf '%P\n' | sed 's/\$/$$/g; s|/|\\|g; s/.*/Delete "$INSTDIR\\&"/'
+        find "$DIST" -mindepth 1 -depth -type d -printf '%P\n' | sed 's/\$/$$/g; s|/|\\|g; s/.*/RMDir "$INSTDIR\\&"/'
+    } > "$FILES"
     # shellcheck disable=SC2086 # MAKENSIS may be a command with its arguments (a wrapper)
-    $MAKENSIS -V2 -DVERSION="$VERSION" -DSOURCE="$DIST" -DOUTFILE="$SETUP" "$ROOT/packaging/windows/xdesk.nsi"
+    $MAKENSIS -V2 -DVERSION="$VERSION" -DSOURCE="$DIST" -DFILES="$FILES" -DOUTFILE="$SETUP" "$ROOT/packaging/windows/xdesk.nsi"
     echo "bundle_windows: $SETUP ($(du -h "$SETUP" | cut -f1))"
 fi

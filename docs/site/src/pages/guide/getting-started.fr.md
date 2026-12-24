@@ -40,7 +40,7 @@ scripts/install.sh --autostart             # panneau de l'hôte à la connexion 
 
 ## Installer sous Windows {#windows}
 
-`xdesk-windows-x64-setup.exe` d'une [release](https://github.com/TsukiNi22/xdesk/releases) l'installe (non signé : SmartScreen avertit, « Informations complémentaires » puis « Exécuter quand même »).
+`xdesk-windows-x64-setup.exe` d'une [release](https://github.com/TsukiNi22/xdesk/releases) l'installe (non signé : SmartScreen avertit, « Informations complémentaires » puis « Exécuter quand même »). L'installateur veut un dossier à lui, et la désinstallation ne retire que ce qu'il a installé. Avant de désinstaller une 1.9.5 ou plus ancienne, passez une version plus récente par-dessus.
 
 Portable : depuis le `xdesk-windows-x64.zip` d'une [release](https://github.com/TsukiNi22/xdesk/releases), dans PowerShell :
 

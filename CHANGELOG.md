@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v1.9.6 - 2026-12-24
+### Fixed
+- **Data loss** in the Windows uninstaller: it removed the whole install folder, so files that were already in a folder you chose (installer page, `/D=` or `install.ps1 -Prefix`) were deleted with it. It now removes only the files it installed, and a folder that holds something else is refused. Before uninstalling a copy of 1.9.5 or older, run the new setup over it first (zip install: the new `install.ps1`, then `-Uninstall`)
+
 ## v1.9.5 - 2026-12-24
 ### Fixed
 - Releases carry the Windows files (`install.ps1` downloads a zip that no release had)
@@ -187,6 +191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A device trusted again after a ban still asked the code at each connection without saying why (the ban erases its key): its state shows `trusted · code once`, that one code needs no approval and gives it a new key
 - `scripts/install.sh --uinput`: the remote control works at once for the user at the screen (`uaccess`), no new login needed
 
+[v1.9.6]: https://github.com/TsukiNi22/xdesk/compare/v1.9.5...v1.9.6
 [v1.9.5]: https://github.com/TsukiNi22/xdesk/compare/v1.9.4...v1.9.5
 [v1.9.4]: https://github.com/TsukiNi22/xdesk/compare/v1.9.3...v1.9.4
 [v1.9.3]: https://github.com/TsukiNi22/xdesk/compare/v1.9.2...v1.9.3

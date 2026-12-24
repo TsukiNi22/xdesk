@@ -112,7 +112,7 @@ scripts/install.sh --autostart             # host panel at login (tray)
 scripts/install.sh --uninstall
 ```
 
-Windows: the installer of a release (`xdesk-windows-x64-setup.exe`), or the portable zip with `install.ps1`. The setup is not signed: SmartScreen warns, "More info" then "Run anyway".
+Windows: the installer of a release (`xdesk-windows-x64-setup.exe`), or the portable zip with `install.ps1`. The setup is not signed: SmartScreen warns, "More info" then "Run anyway". The setup wants a folder of its own, and uninstalling removes only what it installed. Before uninstalling 1.9.5 or older, run a newer setup over it.
 
 ```powershell
 # Windows (PowerShell): from the release zip (or run it from the extracted zip)

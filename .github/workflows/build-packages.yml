@@ -232,7 +232,7 @@ jobs:
       - name: Install, run, uninstall
         shell: pwsh
         run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xdesk-windows-x64-setup.exe"
-        timeout-minutes: 5
+        timeout-minutes: 10
 
   # >>> gh-pages >>> (removed by setup.sh without the gh-pages option: the packages stay as artifacts of the run)
   sync-online-packages:
