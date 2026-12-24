@@ -32,12 +32,15 @@ Les backends optionnels sont détectés par CMake (`xdesk backends: dbus=... pip
 | Chemin | Contenu |
 |---|---|
 | `src/xdesk/core/` | `Config` (réglages, dossiers), `AuditLog` |
-| `src/xdesk/security/` | `Crypto`, `Certificate`, `PairingCode`, `DeviceRegistry`, `IntegrityGuard` |
-| `src/xdesk/net/` | `Protocol`, `WebSocket`, `Server`, `Exposure`, `Datagram` |
-| `src/xdesk/host/` | `Host` (auth, droits, bans, terminaux, réaction à l'altération), `Session`, `Stream` |
-| `src/xdesk/client/` | `Client` (épinglage, preuve, images, entrées, terminaux) |
-| `src/xdesk/platform/` | `FrameEncoder`, capture, injection des entrées, pseudo-terminaux, `Keymap` |
-| `src/xdesk/ui/` | `gui/` (panneau Qt, viewer, émulateur VT), `tty/` (panneau et client terminal) |
+| `src/xdesk/security/` | `Crypto` (Argon2id, HMAC, TLS), `Certificate`, `PairingCode`, `DeviceRegistry`, `IntegrityGuard` |
+| `src/xdesk/net/` | `Protocol`, `WebSocket` (RFC 6455 sur TLS), `Server` (https + api + upgrade), `Exposure` (LAN, tunnels, découverte), `Datagram` |
+| `src/xdesk/host/` | `hub/` (`Host` : authentification, droits, bannissements, terminaux, réaction à l'altération), `stream/` (fil de capture, voies, contrôle de flux), `Session`, `UdpServer` |
+| `src/xdesk/client/` | `Client` (épinglage, preuve, images, saisies, terminaux) |
+| `src/xdesk/video/` | `frame/` (`FrameEncoder`, JPEG, tuiles), `H264`, `AvCodec`, `VideoEncoder` |
+| `src/xdesk/desktop/` | `capture/` (écran), `input/` (injection, `Keymap`), `terminal/`, `Clipboard` |
+| `src/xdesk/platform/` | `linux/` (capture par portail, uinput, XTest), `windows/` (DXGI, SendInput, ConPTY), `unix/` (pseudo-terminaux) |
+| `src/xdesk/ui/gui/` | `host/` (panneau Qt, un fichier par page), `viewer/`, `theme/`, `TerminalWidget` + émulateur `VtScreen` |
+| `src/xdesk/ui/tty/` | `host/` (panneau du terminal), `client/` (visionneuse du terminal), `ansi/` (séquences, canevas, terminal) |
 | `web/`, `android/` | client web (embarqué dans le binaire), appli Android |
 | `docs/site/` | sources de ce site (Markdown + générateurs `gen/`) |
 
@@ -69,4 +72,3 @@ Les pages sont écrites dans `docs/` et publiées par `Docs - Pages (CD)` ; les 
 | `Build - Packages (CI/CD)` | paquets Linux et `mingw64-`, signés et publiés sur `gh-pages` |
 | `Release - GitHub (CD)` | la release GitHub d'un tag, depuis sa section du `CHANGELOG.md` |
 | `Docs - Pages (CD)` | copie `docs/` sur `gh-pages` |
-
