@@ -112,6 +112,8 @@ scripts/install.sh --autostart             # host panel at login (tray)
 scripts/install.sh --uninstall
 ```
 
+Windows: the installer of a release (`xdesk-windows-x64-setup.exe`), or the portable zip with `install.ps1`. The setup is not signed: SmartScreen warns, "More info" then "Run anyway".
+
 ```powershell
 # Windows (PowerShell): from the release zip (or run it from the extracted zip)
 powershell -ExecutionPolicy Bypass -File install.ps1             # %LOCALAPPDATA%\Programs\xdesk, PATH, Start menu, firewall
@@ -123,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 | ------ | ------ |
 | `scripts/install.sh` | `--deps` (dnf / apt / pacman / brew + libutils), `--apk`, `--uinput` (udev rule: the user at the screen at once, the group `xdesk` after a new login), `--autostart`, `--prefix DIR`, `--uninstall` |
 | `scripts/install.ps1` | `-Zip <file>`, `-Prefix`, `-Port`, `-Autostart`, `-NoFirewall`, `-Uninstall` |
-| `scripts/bundle_windows.sh` | Fedora: cross compiles `xdesk.exe` and packs every dll (Qt, plugins, OpenSSL) in `dist/xdesk-windows-x64.zip` |
+| `scripts/bundle_windows.sh` | Fedora: cross compiles `xdesk.exe` and packs every dll (Qt, plugins, OpenSSL) with their licences in `dist/xdesk-windows-x64.zip`; `--installer` adds the setup (`mingw32-nsis`), `--no-build` |
 | `scripts/build_apk.sh` | Builds `android/build/xdesk.apk` without Gradle (aapt2, javac, d8, apksigner), version `x.y.z.<commits>`; embedded in the binary at the next build |
 
 ## Packages

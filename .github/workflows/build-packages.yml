@@ -186,6 +186,15 @@ jobs:
           [ "$PACKAGE_DEV" = "ON" ] && check "$DEV" "$DEV-*-win64-headers.@ext@"
           check "$BASE" "$BASE-*-win64.@ext@"
 
+      - name: Bundle the Windows zip and installer (xdesk.exe + its dll, install.ps1, setup)
+        run: |
+          set -euo pipefail
+          command -v zip > /dev/null || dnf install -y zip
+          command -v makensis > /dev/null || dnf install -y mingw32-nsis
+          scripts/bundle_windows.sh --no-build --installer
+          test -f dist/xdesk-windows-x64.zip
+          test -f dist/xdesk-windows-x64-setup.exe
+
       - name: Upload compiled packages
         uses: actions/upload-artifact@v6
         with:
@@ -195,10 +204,40 @@ jobs:
             build/*.deb
           retention-days: 1
 
+      - name: Upload the zip and the installer (attached to the release)
+        uses: actions/upload-artifact@v6
+        with:
+          name: compiled-packages-windows-files
+          path: |
+            dist/xdesk-windows-x64.zip
+            dist/xdesk-windows-x64-setup.exe
+          retention-days: 1
+
+  # The setup on a real Windows: nothing is published (packages, release) unless it installs, runs and uninstalls
+  smoke-windows:
+    needs: build-packages-windows
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download the installer
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows-files
+          path: dist
+
+      - name: Install, run, uninstall
+        shell: pwsh
+        run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xdesk-windows-x64-setup.exe"
+        timeout-minutes: 5
+
   # >>> gh-pages >>> (removed by setup.sh without the gh-pages option: the packages stay as artifacts of the run)
   sync-online-packages:
-    needs: [build-packages, build-packages-windows]
-    if: needs.build-packages.result == 'success' && needs.build-packages-windows.result == 'success'
+    needs: [build-packages, build-packages-windows, smoke-windows]
+    if: needs.build-packages.result == 'success' && needs.build-packages-windows.result == 'success' && needs.smoke-windows.result == 'success'
     permissions:
       contents: write
 

@@ -18,7 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release] (empty)
+## [pre-release]
+### Fixed
+- Releases carry the Windows files (`install.ps1` downloads a zip that no release had)
+
+### Added
+- Windows: installer (`xdesk-windows-x64-setup.exe`), icon and version of `xdesk.exe`, `licenses/` of every shipped DLL
+- CI: the setup is installed, run and uninstalled on a real Windows before anything is published
 
 ## v1.9.4 - 2026-12-23
 ### Changed
