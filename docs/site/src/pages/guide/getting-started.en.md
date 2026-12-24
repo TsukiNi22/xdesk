@@ -40,7 +40,9 @@ scripts/install.sh --autostart             # host panel at login (tray)
 
 ## Install on Windows {#windows}
 
-From the `xdesk-windows-x64.zip` of a [release](https://github.com/TsukiNi22/xdesk/releases), in PowerShell:
+`xdesk-windows-x64-setup.exe` of a [release](https://github.com/TsukiNi22/xdesk/releases) installs it (not signed: SmartScreen warns, "More info" then "Run anyway").
+
+Portable: from the `xdesk-windows-x64.zip` of a [release](https://github.com/TsukiNi22/xdesk/releases), in PowerShell:
 
 ```powershell "PowerShell"
 powershell -ExecutionPolicy Bypass -File install.ps1             # %LOCALAPPDATA%\Programs\xdesk, PATH, Start menu, firewall
@@ -51,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 `install.ps1` downloads the latest release itself when it is not run from the extracted zip (`-Zip <file>` for a local one).
 
 > [!WARNING]
-> The Windows build is checked with MinGW but not yet run on a real Windows. [Known limits](page:limits#platforms).
+> The CI installs, starts and uninstalls the Windows build on a real Windows; screen capture and remote input are not tested there. [Known limits](page:limits#platforms).
 
 ## Share this PC {#first-share}
 

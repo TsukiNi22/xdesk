@@ -10,7 +10,7 @@ keywords = "limits wayland pipewire uinput windows mingw web client certificate 
 
 > [!WARNING]
 > - **Wayland**: the real time capture uses the PipeWire library of the system (loaded at run time; without it: portal screenshots, about 1 FPS). The capture starts with the first viewer (the portal asks the screen share then, once) and stops 15 s after the last one. The remote control needs `/dev/uinput` (`scripts/install.sh --uinput`), else the panel shows `Input: unavailable` and the sessions stay view only.
-> - **Windows**: the code is checked with MinGW but not yet run on a real Windows.
+> - **Windows**: the CI installs, starts and uninstalls the build on a real Windows; screen capture and remote input are not tested there.
 > - **Web client**: it cannot read the certificate, so it sends the code inside TLS without the Argon2id binding.
 
 ## Capture and input backends {#backends}

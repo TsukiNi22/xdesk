@@ -40,7 +40,9 @@ scripts/install.sh --autostart             # panneau de l'hôte à la connexion 
 
 ## Installer sous Windows {#windows}
 
-Depuis le `xdesk-windows-x64.zip` d'une [release](https://github.com/TsukiNi22/xdesk/releases), dans PowerShell :
+`xdesk-windows-x64-setup.exe` d'une [release](https://github.com/TsukiNi22/xdesk/releases) l'installe (non signé : SmartScreen avertit, « Informations complémentaires » puis « Exécuter quand même »).
+
+Portable : depuis le `xdesk-windows-x64.zip` d'une [release](https://github.com/TsukiNi22/xdesk/releases), dans PowerShell :
 
 ```powershell "PowerShell"
 powershell -ExecutionPolicy Bypass -File install.ps1             # %LOCALAPPDATA%\Programs\xdesk, PATH, menu Démarrer, pare-feu
@@ -51,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 `install.ps1` télécharge lui-même la dernière release quand il n'est pas lancé depuis le zip extrait (`-Zip <fichier>` pour un zip local).
 
 > [!WARNING]
-> Le build Windows est vérifié avec MinGW mais pas encore lancé sur un vrai Windows. [Limites connues](page:limits#platforms).
+> La CI installe, lance et désinstalle le build Windows sur un vrai Windows ; la capture d'écran et la saisie à distance n'y sont pas testées. [Limites connues](page:limits#platforms).
 
 ## Partager ce PC {#first-share}
 
