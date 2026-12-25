@@ -18,7 +18,7 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
-#include <windows.h> // xstyle: ignore CPP-INCLUDE-ORDER (Windows headers before libutils: _unused clash)
+#include <windows.h> // Windows headers before libutils: _unused clash
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/platform/windows/SendInputInjector.hpp"
