@@ -17,7 +17,7 @@ Every connection is end to end TLS 1.3 with a post-quantum key exchange, and the
 | Code proof (native) | `HMAC(Argon2id(code, salt), transcript)`, transcript = nonces + `sha256(certificate)`: no offline brute force, no relay by a man in the middle |
 | Mutual auth | the host answers with its own proof: a fake host is detected |
 | Trusted devices | 256-bit device secret, same HMAC proof, given only when the host trusts the device |
-| Brute force | `maxAuthFailures` wrong codes from one address: 1 h ban and a new code |
+| Brute force | `maxAuthFailures` wrong codes from one address: 1 h ban and a new code (shared local address: a pause, no ban); 20 wrong tries of one code: a new code |
 | Registry | `devices.json` signed with an HMAC key (`registry.key`, `0600`) |
 | Web | strict CSP (`default-src 'self'`), no-store, no inline script, `frame-ancestors 'none'` |
 | UDP video | AES-256-GCM, per-session keys sent inside TLS, replay window, no answer to an unauthenticated address |

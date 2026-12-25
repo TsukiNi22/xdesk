@@ -20,7 +20,7 @@ La personne devant le PC garde la main : elle voit chaque session en direct et d
 |---|---|
 | Format | 9 caractères en base32 de Crockford (`K7F-29Q-XM4`) : 45 bits |
 | Rotation | après chaque usage, toutes les 300 s (`codeLifetime`), à chaque démarrage du partage |
-| Mauvais codes | 5 depuis une adresse (`maxAuthFailures`) : cette adresse est bannie 1 h et le code change |
+| Mauvais codes | 5 depuis une adresse (`maxAuthFailures`) : cette adresse est bannie 1 h et le code change ; une adresse locale partagée (tunnel, relais sur ce PC) est plutôt mise en pause 10 s ; 20 essais faux d’un même code, de n’importe quelle adresse, le changent |
 | QR code | `xdesk://host:port?fp=..&code=..` pour l'appli Android (épingle le certificat), `https://host:port/?code=..` pour un navigateur |
 
 ## Approbation {#approval}
