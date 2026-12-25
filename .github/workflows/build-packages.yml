@@ -249,6 +249,10 @@ jobs:
     container:
       image: ghcr.io/tsukini22/package:latest
 
+    env:
+      # DEB / Arch: not published while they are built on Fedora and do not install on Debian / Arch
+      PUBLISH_DEB_ARCH: 'false'
+
     steps:
       - name: Download compiled packages
         uses: actions/download-artifact@v7
@@ -322,6 +326,7 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase "${{ secrets.GPG_PASSPHRASE }}" --detach-sign --armor repodata/repomd.xml
 
       - name: Sync files into gh-pages (DEB)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         run: |
           set -euo pipefail
           POOL_DIR="gh-pages/debian/pool/main"
@@ -340,6 +345,7 @@ jobs:
           prune_pre "$POOL_DIR" deb
 
       - name: Update metadata and signature (DEB)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         working-directory: gh-pages/debian
         run: |
           set -euo pipefail
@@ -375,6 +381,7 @@ jobs:
             --clearsign -o dists/stable/InRelease dists/stable/Release
 
       - name: Sync files into gh-pages (Arch)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         run: |
           set -euo pipefail
           REPO_DIR="gh-pages/arch/x86_64"
@@ -395,6 +402,7 @@ jobs:
               | while read -r file; do echo "Prune old pre-release: $file"; rm -f "${REPO_DIR:?}/${file:?}" "${REPO_DIR:?}/${file:?}.sig"; done
 
       - name: Update metadata and signature (Arch)
+        if: env.PUBLISH_DEB_ARCH == 'true'
         working-directory: gh-pages/arch/x86_64
         run: |
           set -euo pipefail
