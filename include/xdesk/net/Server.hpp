@@ -89,6 +89,7 @@ class Server: public QObject {
         TlsServer _server;
         std::function<QJsonObject(void)> _info; // /api/info content
         std::function<bool(const QHostAddress&)> _filter; // false = connection dropped (banned address)
+        std::function<bool(void)> _forwarder; // true: a local peer is our tunnel, its cf-connecting-ip is the client
 
         // ---------- Pre-Function -------- //
         void onConnection_(void);
@@ -105,6 +106,7 @@ class Server: public QObject {
         inline void stop(void)                           {this->_server.close();};
         inline void setInfo(const std::function<QJsonObject(void)>& info)                        {this->_info = info;};
         inline void setFilter(const std::function<bool(const QHostAddress&)>& filter)            {this->_filter = filter;};
+        inline void setForwarder(const std::function<bool(void)>& forwarder)                     {this->_forwarder = forwarder;};
         _cold _nodiscard inline quint16 port(void) const {return this->_server.serverPort();};
 
         // ---------- Constructor --------- //

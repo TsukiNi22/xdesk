@@ -45,6 +45,7 @@ struct Device {
     QByteArray secret; // 32 bytes, HMAC key of the device auth (only when remembered)
     bool trusted = false; // no code / approval needed (secret proof)
     bool banned = false; // refused until a local unban
+    bool rekey = false; // its key was erased by a ban: once trusted again, one code gives a new one without approval
     QString banReason = ""; // why
     qint64 since = 0; // first seen (ms)
     qint64 seen = 0; // last seen (ms)

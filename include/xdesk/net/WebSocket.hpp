@@ -58,7 +58,7 @@ class WebSocket: public QObject {
         int _fragmentOpcode = 0; // opcode of the fragmented message
         QString _clientKey; // client side: Sec-WebSocket-Key sent
         QString _path; // client side: path asked
-        qint64 _maxMessage = 0; // limit (XDESK_MAX_MESSAGE)
+        qint64 _maxMessage = 0; // biggest message taken (XDESK_MAX_MESSAGE by default)
 
         // ---------- Pre-Function -------- //
         void onReadyRead_(void);
@@ -75,6 +75,9 @@ class WebSocket: public QObject {
         _cold static WebSocket* connectTo(const QString& host, const quint16 port, const QString& path, const QSslConfiguration& tls, QObject* parent = nullptr); // emits opened / failed
 
         // ------------ Function ---------- //
+        /* setter */
+        inline void setMaxMessage(const qint64 bytes) {this->_maxMessage = bytes;};
+
         /* getter */
         _cold _nodiscard inline bool isOpen(void) const              {return this->_open && !this->_closing;};
         inline void sendText(const QString& text)                    {if (this->isOpen()) this->sendFrame_(OP_TEXT, text.toUtf8());};

@@ -43,6 +43,7 @@ File Description:
     #include "../UdpServer.hpp"                                 // xdesk::host::UdpServer
     #include "../Session.hpp"                                   // xdesk::host::Session, Permissions
     #include <QSslConfiguration>                                // QSslConfiguration
+    #include <QHostAddress>                                     // QHostAddress
     #include <QStringList>                                      // QStringList
     #include <QJsonObject>                                      // QJsonObject
     #include <QThread>                                          // QThread
@@ -103,6 +104,8 @@ class Host: public QObject {
         QHash<QString, Session*> _sessions; // id -> session (owned)
         QList<Terminal> _terminals;
         QHash<QString, int> _authFailures; // address -> failed codes
+        int _codeFailures = 0; // wrong tries of the current code
+        qint64 _relayPause = 0; // ms since epoch: no code login from a shared local address before
         QHash<QString, double> _scales; // session id -> scale of its frames (input / cursor mapping)
         QHash<QString, QString> _pendingProof; // session id -> server proof (hex) sent in the welcome
         QHash<QString, bool> _remember; // session id -> the client asked to be remembered
@@ -128,7 +131,8 @@ class Host: public QObject {
         void onTamper_(const QString& session, const QString& reason);
         void admit_(Session* session, const bool remember); // after auth (+ approval)
         _nodiscard int foldDevice_(const Session* session, const QString& keep, qint64& since); // other records of this machine removed (keep stays): their sessions, since lowered to the oldest
-        void authFailed_(Session* session, const QString& reason);
+        void authFailed_(Session* session, const QString& reason, const bool onCode);
+        void endDeviceSessions_(const QString& deviceId, const QString& reason); // every session of a device, with its terminals and video
         void openTerminal_(Session* session, const std::uint8_t id, const int cols, const int rows);
         void closeTerminal_(const QString& session, const std::uint8_t id);
         void closeTerminals_(const QString& session);
@@ -147,6 +151,10 @@ class Host: public QObject {
         void orderChanged_(const QString& id); // tells the stream whether the frames of a session keep their order (copy tiles)
         _cold _nodiscard QSslConfiguration tls_(void) const; // certificate + post-quantum groups
         _cold _nodiscard Permissions defaultPermissions_(const Session* session) const;
+
+        // ------------ Function ---------- //
+        // Never a loopback one (this computer, or a relay that hides the clients): one ban would refuse everybody
+        _cold inline void banAddress_(const QString& address, const QString& reason, const qint64 seconds = 0) {if (!QHostAddress(address).isLoopback()) this->_registry.banAddress(address, reason, seconds);};
 
     public:
         // ---------- Pre-Function -------- //

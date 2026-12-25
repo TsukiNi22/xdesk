@@ -24,6 +24,7 @@ File Description:
 #include "xdesk/video/AvCodec.hpp"
 #include "xdesk/host/hub/Host.hpp"
 #include "xdesk/video/H264.hpp"
+#include <QHostAddress>
 #include <QJsonObject>
 #include <QHostInfo>
 #include <QDateTime>
@@ -46,12 +47,21 @@ void xdesk::host::Host::onSocket_(net::WebSocket* ws, const QString& userAgent)
 {
     Session* session = nullptr;
     int alive = 0;
+    int unproved = 0;
 
     for (Session* s: this->_sessions)
         alive += s->state() != State::Closed;
     session = new Session(ws, userAgent, this);
     if (alive >= this->_config.settings().maxSessions) {
         session->deny("Too many sessions on this host");
+        session->deleteLater();
+        return;
+    }
+    // Connections of one address that proved nothing yet: a few at once are enough for a person
+    for (const Session* s: this->_sessions)
+        unproved += s->state() == State::Handshake && s->address() == session->address();
+    if (unproved >= XDESK_MAX_UNPROVED) {
+        session->deny("Too many connections waiting for their login");
         session->deleteLater();
         return;
     }
@@ -96,18 +106,26 @@ void xdesk::host::Host::onHello_(Session* session, const QJsonObject& message)
     emit this->sessionChanged(session);
 }
 
-void xdesk::host::Host::authFailed_(Session* session, const QString& reason)
+void xdesk::host::Host::authFailed_(Session* session, const QString& reason, const bool onCode)
 {
-    const int failures = ++this->_authFailures[session->address()];
+    const QString address = session->address();
+    const bool shared = QHostAddress(address).isLoopback();
+    const bool ban = !shared && this->_config.settings().banOnTamper;
+    const int failures = ++this->_authFailures[address];
     const int max = this->_config.settings().maxAuthFailures;
 
-    this->_log.warn("auth", session->id(), "Authentication failed (" + reason + ") from " + session->address(), {{"failures", failures}});
+    this->_log.warn("auth", session->id(), "Authentication failed (" + reason + ") from " + address, {{"failures", failures}});
     if (failures >= max) {
-        // Automatic bans off: the code under attack is still dropped, nobody is banned
-        if (this->_config.settings().banOnTamper) this->_registry.banAddress(session->address(), "Too many failed authentications", 3600);
-        this->_authFailures.remove(session->address());
-        this->_code.rotate(); // the code under attack is dropped
-        this->_log.alert("auth", session->id(), session->address() + (this->_config.settings().banOnTamper ? " banned for 1 h after " : " made ") + QString::number(failures) + " failures" + (this->_config.settings().banOnTamper ? QString() : QString(": new code (automatic bans off)")));
+        // Nobody banned (shared address, automatic bans off): the code under attack is still dropped
+        if (ban) this->banAddress_(address, "Too many failed authentications", 3600);
+        if (shared) this->_relayPause = QDateTime::currentMSecsSinceEpoch() + XDESK_RELAY_PAUSE;
+        this->_authFailures.remove(address);
+        this->_code.rotate();
+        this->_log.alert("auth", session->id(), address + (ban ? " banned for 1 h after " : " made ") + QString::number(failures) + " failures"
+            + (ban ? QString() : QString(shared ? ": new code (shared address, paused)" : ": new code (automatic bans off)")));
+    } else if (onCode && ++this->_codeFailures >= XDESK_CODE_MAX_FAILURES) {
+        this->_log.alert("auth", session->id(), "Code tried " + QString::number(this->_codeFailures) + " times: new code");
+        this->_code.rotate();
     }
     session->deny(reason);
 }
@@ -121,29 +139,36 @@ void xdesk::host::Host::onAuth_(Session* session, const QJsonObject& message)
     const QByteArray proof = QByteArray::fromHex(message.value("proof").toString().toLatin1());
     bool trustedDevice = false;
 
+    // A ban may have fallen since the hello (other connections of the address)
+    if (this->_registry.addressBan(session->address()).has_value()) {session->kick("This address is banned from this host", true); return;}
+    if (method != "device" && QHostAddress(session->address()).isLoopback() && QDateTime::currentMSecsSinceEpoch() < this->_relayPause) {
+        session->deny("Too many tries: wait a few seconds");
+        return;
+    }
     if (method == "code") {
-        if (!this->_code.checkPlain(message.value("code").toString())) {this->authFailed_(session, "Wrong or expired code"); return;}
+        if (!this->_code.checkPlain(message.value("code").toString())) {this->authFailed_(session, "Wrong or expired code", true); return;}
         this->_code.rotate(); // one time code
     } else if (method == "proof") {
-        if (!this->_code.checkProof(transcript, proof)) {this->authFailed_(session, "Wrong or expired code"); return;}
+        if (!this->_code.checkProof(transcript, proof)) {this->authFailed_(session, "Wrong or expired code", true); return;}
         this->_pendingProof[session->id()] = QString::fromLatin1(this->_code.serverProof(serverTranscript).toHex());
         this->_code.rotate();
     } else if (method == "device") {
         const std::optional<security::Device> d = this->_registry.find(session->deviceId());
         if (!d.has_value() || !d->trusted || d->secret.isEmpty() || !security::constant_equal(security::hmac_sha256(d->secret, transcript), proof)) {
-            this->authFailed_(session, "Unknown or untrusted device: use a code");
+            this->authFailed_(session, "Unknown or untrusted device: use a code", false);
             return;
         }
         this->_pendingProof[session->id()] = QString::fromLatin1(security::hmac_sha256(d->secret, serverTranscript).toHex());
         trustedDevice = true;
-    } else {this->authFailed_(session, "Unknown authentication method"); return;}
+    } else {this->authFailed_(session, "Unknown authentication method", false); return;}
     this->_authFailures.remove(session->address());
     this->_remember[session->id()] = message.value("remember").toBool(false);
 
-    // Trusted by the local user but without a key (erased by a ban): the code proves it once, its new key is given
+    // Trusted again by the local user after a ban erased its key: the code proves it once, its new key is given.
+    // Any other code login says nothing about the id it claims: the trust needs the secret of the device
     if (method != "device" && !session->deviceId().isEmpty()) {
         const std::optional<security::Device> d = this->_registry.find(session->deviceId());
-        if (d.has_value() && d->trusted && !d->banned && d->secret.isEmpty()) {
+        if (d.has_value() && d->trusted && !d->banned && d->rekey && d->secret.isEmpty()) {
             trustedDevice = true;
             this->_remember[session->id()] = true;
         }
@@ -203,6 +228,7 @@ void xdesk::host::Host::admit_(Session* session, const bool remember)
     device.sessions++;
     if (remember && device.secret.isEmpty()) {
         device.secret = security::random_bytes(32);
+        device.rekey = false;
         device.trusted = device.trusted || s.approval == core::Approval::Never;
         extra["device"] = QJsonObject{{"id", device.id}, {"secret", QString::fromLatin1(device.secret.toHex())}};
     } else if (!known.has_value()) extra["device"] = QJsonObject{{"id", device.id}};

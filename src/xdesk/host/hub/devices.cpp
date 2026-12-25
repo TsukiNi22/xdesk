@@ -82,7 +82,7 @@ void xdesk::host::Host::ban(const QString& id, const QString& reason)
             if (d.id != session->deviceId() && !d.banned && d.address == session->address() && d.name == session->name()) same.append(d.id);
     for (const QString& device: same)
         this->_registry.ban(device, reason + " (same machine)");
-    if (session->address() != "127.0.0.1" && session->address() != "::1") this->_registry.banAddress(session->address(), reason);
+    this->banAddress_(session->address(), reason);
     this->_guard.endTrustedWrite();
     this->_log.alert("device", id, "Banned " + session->name() + " (" + session->address() + "): " + reason);
     this->closeTerminals_(id);
@@ -144,6 +144,7 @@ bool xdesk::host::Host::setTrusted(const QString& deviceId, const bool trusted)
     if (this->localActionsLocked()) return false;
     this->_registry.setTrusted(deviceId, trusted);
     this->_log.info("device", "", QString(trusted ? "Device trusted: " : "Device untrusted: ") + deviceId);
+    if (!trusted) this->endDeviceSessions_(deviceId, "The host removed the trust of this device");
     return true;
 }
 
@@ -152,5 +153,6 @@ bool xdesk::host::Host::forget(const QString& deviceId)
     if (this->localActionsLocked()) return false;
     this->_registry.remove(deviceId);
     this->_log.info("device", "", "Device forgotten: " + deviceId);
+    this->endDeviceSessions_(deviceId, "The host forgot this device");
     return true;
 }

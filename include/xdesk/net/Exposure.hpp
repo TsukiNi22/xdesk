@@ -126,6 +126,7 @@ class Exposure: public QObject {
         _cold _nodiscard inline const QList<Endpoint>& endpoints(void) const               {return this->_endpoints;};
         _cold _nodiscard inline const QString& status(void) const                          {return this->_status;};
         _cold _nodiscard inline core::Exposure mode(void) const                            {return this->_mode;};
+        _cold _nodiscard inline bool isForwarding(void) const                              {return this->_mode == core::Exposure::Cloudflared && this->_tool.state() == QProcess::Running;};
         _cold _nodiscard inline const Tailnet& tailnet(void) const                         {return this->_tailnet;};
         _cold _nodiscard inline const QString& certificateName(void) const                 {return this->_certName;};
         _cold _nodiscard inline const QList<QSslCertificate>& certificateChain(void) const {return this->_certChain;};

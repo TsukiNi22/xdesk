@@ -31,7 +31,11 @@ File Description:
 xdesk::host::Host::Host(core::Config& config, QObject* parent)
 : QObject(parent), _config{config}, _log{core::Config::logDir()}, _cert{core::Config::dataDir()}, _registry{core::Config::dataDir()}
 {
-    QObject::connect(&this->_code, &security::PairingCode::changed, this, [this](const QString&) {emit this->stateChanged();});
+    QObject::connect(&this->_code, &security::PairingCode::changed, this, [this](const QString&) {
+        this->_codeFailures = 0;
+        emit this->stateChanged();
+    });
+    this->_server.setForwarder([this]() {return this->_exposure.isForwarding();});
     QObject::connect(&this->_registry, &security::DeviceRegistry::changed, this, [this]() {
         this->_guard.endTrustedWrite();
         emit this->stateChanged();
@@ -110,7 +114,7 @@ void xdesk::host::Host::start(const bool share)
         if (!s.banOnTamper) break;
         this->_guard.beginTrustedWrite();
         if (!device.isEmpty()) this->_registry.ban(device, "xdesk was stopped while this device had control / a terminal");
-        if (!address.isEmpty()) this->_registry.banAddress(address, "xdesk was stopped while this address had control / a terminal");
+        if (!address.isEmpty()) this->banAddress_(address, "xdesk was stopped while this address had control / a terminal");
         this->_log.alert("tamper", "", "Unclean stop during a remote session: banned " + entry);
     }
     this->_guard.writeMarker({});

@@ -98,6 +98,7 @@ class Session: public QObject {
         qint64 _secondBytes = 0; // bytes sent this second
         int _secondFrames = 0; // frames sent this second
         bool _controlPaused = false; // the host panel has the focus: injected input ignored
+        bool _gone = false; // closed() emitted
 
         // ---------- Pre-Function -------- //
         void onText_(const QString& text);

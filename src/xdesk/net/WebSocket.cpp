@@ -118,7 +118,8 @@ void xdesk::net::WebSocket::onReadyRead_(void)
 
 void xdesk::net::WebSocket::parseFrames_(void)
 {
-    while (this->_buffer.size() >= 2) {
+    // Closed from here (a handler may do it between two frames): nothing more is taken from the peer
+    while (!this->_closing && this->_buffer.size() >= 2) {
         const std::uint8_t b0 = static_cast<std::uint8_t>(this->_buffer[0]);
         const std::uint8_t b1 = static_cast<std::uint8_t>(this->_buffer[1]);
         const bool fin = b0 & 0x80;
@@ -177,6 +178,7 @@ void xdesk::net::WebSocket::parseFrames_(void)
             default: this->close(1002, "Unknown opcode"); return;
         }
     }
+    if (this->_closing) this->_buffer.clear();
 }
 
 void xdesk::net::WebSocket::sendFrame_(const int opcode, const QByteArray& payload)

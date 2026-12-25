@@ -285,7 +285,9 @@ public class MainActivity extends Activity {
                 }
                 if (!linkFp.isEmpty()) {
                     if (linkFp.equals(fp)) {
-                        this.savePin(origin, fp);
+                        // Another computer than the pinned one: never on the word of a link alone
+                        if (origin.equals(this.host()) && fp.equals(this.pin())) this.savePin(origin, fp);
+                        else this.confirmPin(origin, fp);
                         return;
                     }
                     this.showSetup(this.tr("The certificate of the host does not match the link: possible interception, connection refused.", "Le certificat de l'hôte ne correspond pas au lien : interception possible, connexion refusée."), origin);
@@ -301,7 +303,7 @@ public class MainActivity extends Activity {
         TextView msg = new TextView(this);
         msg.setPadding(this.dp(24), this.dp(12), this.dp(24), 0);
         msg.setTextColor(changed ? WARN : TEXT);
-        msg.setText((changed
+        msg.setText(origin + "\n\n" + (changed
             ? this.tr("WARNING: the certificate of this host CHANGED. Only accept if you regenerated it on the host.\n\n", "ATTENTION : le certificat de cet hôte a CHANGÉ. N'acceptez que si vous l'avez régénéré sur l'hôte.\n\n")
             : this.tr("Compare this fingerprint with the one shown on the host screen:\n\n", "Comparez cette empreinte avec celle affichée sur l'écran de l'hôte :\n\n")));
         TextView code = new TextView(this);
@@ -319,7 +321,10 @@ public class MainActivity extends Activity {
             .setView(box)
             .setCancelable(false)
             .setPositiveButton(this.tr("Trust", "Faire confiance"), (d, w) -> this.savePin(origin, fp))
-            .setNegativeButton(this.tr("Cancel", "Annuler"), (d, w) -> this.showSetup("", origin))
+            .setNegativeButton(this.tr("Cancel", "Annuler"), (d, w) -> {
+                this._pendingCode = ""; // the code of a refused link goes to no other host
+                this.showSetup("", origin);
+            })
             .show();
     }
 

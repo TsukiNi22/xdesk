@@ -72,6 +72,7 @@ void xdesk::host::Lanes::join(net::WebSocket* ws)
     const QPointer<net::WebSocket> guarded(ws);
 
     ws->setParent(this);
+    ws->setMaxMessage(XDESK_MAX_CONTROL); // only their token then frame acks
     this->_pending.removeAll(nullptr);
     if (this->_pending.size() >= LANE_PENDING_MAX) {ws->abort(); ws->deleteLater(); return;}
     this->_pending.append(guarded);

@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/security/Crypto.hpp"
+#include "xdesk/net/Protocol.hpp"
 #include "xdesk/host/Session.hpp"
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -32,13 +33,15 @@ xdesk::host::Session::Session(net::WebSocket* ws, const QString& userAgent, QObj
 : QObject(parent), _ws{ws}, _sid{security::random_id(8)}, _userAgent{userAgent}, _since{QDateTime::currentMSecsSinceEpoch()}
 {
     this->_ws->setParent(this);
+    this->_ws->setMaxMessage(XDESK_MAX_CONTROL); // raised once logged in
     this->_address = ws->peerAddress().toString();
     if (this->_address.startsWith("::ffff:")) this->_address = this->_address.mid(7);
     if (ws->socket() && !ws->socket()->property("xdesk_forwarded").toString().isEmpty()) this->_address = ws->socket()->property("xdesk_forwarded").toString(); // cloudflared
     QObject::connect(this->_ws, &net::WebSocket::textReceived, this, &Session::onText_);
     QObject::connect(this->_ws, &net::WebSocket::binaryReceived, this, &Session::onBinary_);
     QObject::connect(this->_ws, &net::WebSocket::closed, this, [this]() {
-        if (this->_state == State::Closed) return;
+        if (this->_gone) return;
+        this->_gone = true;
         this->_state = State::Closed;
         emit this->closed(this);
     });
@@ -154,6 +157,7 @@ void xdesk::host::Session::accept(const Permissions& perms, const QJsonObject& e
 
     this->_perms = perms;
     this->_state = State::Active;
+    this->_ws->setMaxMessage(XDESK_MAX_MESSAGE);
     this->_mode = perms.control ? "control" : "view";
     welcome["t"] = "welcome";
     welcome["session"] = this->_sid;
@@ -165,6 +169,7 @@ void xdesk::host::Session::accept(const Permissions& perms, const QJsonObject& e
 void xdesk::host::Session::deny(const QString& reason)
 {
     if (this->_state == State::Closed) return;
+    this->_state = State::Closed; // nothing more is taken, no approval either
     this->sendJson({{"t", "denied"}, {"reason", reason}});
     this->_ws->close(1008, reason);
 }
@@ -172,6 +177,7 @@ void xdesk::host::Session::deny(const QString& reason)
 void xdesk::host::Session::kick(const QString& reason, const bool banned)
 {
     if (this->_state == State::Closed) return;
+    this->_state = State::Closed;
     this->sendJson({{"t", "bye"}, {"reason", reason}, {"banned", banned}});
     this->_ws->close(banned ? 1008 : 1000, reason);
 }

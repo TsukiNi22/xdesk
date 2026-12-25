@@ -234,7 +234,7 @@ void xdesk::net::Server::onRequest_(QSslSocket* socket)
         const QByteArray accept = QCryptographicHash::hash(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11", QCryptographicHash::Sha1).toBase64();
         socket->write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
         socket->setProperty("xdesk_upgraded", true);
-        if (socket->peerAddress().isLoopback() && headers.contains("cf-connecting-ip")) socket->setProperty("xdesk_forwarded", QString::fromLatin1(headers.value("cf-connecting-ip")));
+        if (socket->peerAddress().isLoopback() && this->_forwarder && this->_forwarder() && headers.contains("cf-connecting-ip")) socket->setProperty("xdesk_forwarded", QString::fromLatin1(headers.value("cf-connecting-ip")));
         socket->disconnect(this);
         QObject::disconnect(socket, &QSslSocket::disconnected, socket, &QObject::deleteLater);
         if (path == "/lane") emit this->newLane(new WebSocket(socket, true, rest));

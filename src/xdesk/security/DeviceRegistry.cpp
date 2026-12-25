@@ -44,6 +44,7 @@ static QJsonObject device_to_json(const xdesk::security::Device& d)
     o["secret"] = QString::fromLatin1(d.secret.toHex());
     o["trusted"] = d.trusted;
     o["banned"] = d.banned;
+    o["rekey"] = d.rekey;
     o["banReason"] = d.banReason;
     o["since"] = d.since;
     o["seen"] = d.seen;
@@ -63,6 +64,7 @@ static xdesk::security::Device device_from_json(const QJsonObject& o)
     d.secret = QByteArray::fromHex(o.value("secret").toString().toLatin1());
     d.trusted = o.value("trusted").toBool();
     d.banned = o.value("banned").toBool();
+    d.rekey = o.value("rekey").toBool();
     d.banReason = o.value("banReason").toString();
     d.since = o.value("since").toInteger();
     d.seen = o.value("seen").toInteger();
@@ -178,7 +180,9 @@ void xdesk::security::DeviceRegistry::setTrusted(const QString& id, const bool t
     for (Device& d: this->_devices) {
         if (d.id != id) continue;
         d.trusted = trusted;
-        if (!trusted) d.secret.clear(); // the device has to use a code again
+        if (trusted) continue;
+        d.secret.clear(); // the device has to use a code again
+        d.rekey = false;
     }
     this->save_();
 }
@@ -189,6 +193,7 @@ void xdesk::security::DeviceRegistry::ban(const QString& id, const QString& reas
         if (d.id != id) continue;
         d.banned = true;
         d.trusted = false;
+        d.rekey = d.rekey || !d.secret.isEmpty();
         d.secret.clear();
         d.banReason = reason;
     }

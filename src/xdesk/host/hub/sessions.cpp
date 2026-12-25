@@ -66,6 +66,22 @@ void xdesk::host::Host::kickAll(const QString& reason)
         session->kick(reason);
 }
 
+void xdesk::host::Host::endDeviceSessions_(const QString& deviceId, const QString& reason)
+{
+    if (deviceId.isEmpty()) return;
+    // A copy of the list: a socket with nothing left to send closes at once and its session leaves it
+    for (Session* session: this->sessions()) {
+        if (session->deviceId() != deviceId) continue;
+        const QString id = session->id();
+        // Nothing left running or sent while the socket closes
+        this->closeTerminals_(id);
+        if (this->_stream) QMetaObject::invokeMethod(this->_stream, "removeClient", Qt::QueuedConnection, Q_ARG(QString, id));
+        this->_udp.remove(id);
+        this->_lanes.remove(id);
+        this->kick(id, reason);
+    }
+}
+
 int xdesk::host::Host::foldDevice_(const Session* session, const QString& keep, qint64& since)
 {
     const QString kind = net::client_kind_name(session->kind());
@@ -84,6 +100,8 @@ int xdesk::host::Host::foldDevice_(const Session* session, const QString& keep, 
     }
     for (const QString& id: old)
         this->_registry.remove(id);
+    for (Session* other: this->_sessions)
+        if (old.contains(other->deviceId())) other->setDeviceId(keep); // forgotten / banned with the record kept
     if (!old.isEmpty()) this->_log.info("device", session->id(), "Device " + session->name() + " had other records: " + QString::number(old.size()) + " merged (their trust is not kept)");
     return sessions;
 }
