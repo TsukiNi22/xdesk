@@ -43,6 +43,9 @@ File Description:
     #include <QTimer>                // QTimer
     #include <QImage>                // QImage
     #include <QPoint>                // QPoint
+    #include <QList>                 // QList
+    #include <QPair>                 // QPair
+    #include <QRect>                 // QRect
     #include <QSet>                  // QSet
 
 namespace xdesk::client { // namespace start
@@ -113,6 +116,13 @@ class Client: public QObject {
         void sendAuth_(void);
         void setState_(const State state);
         void decodeFrame_(const QByteArray& data, const bool udp = false); // udp: already acked by the link
+        _hot void drawTiles_(net::ByteReader& r, const std::uint32_t id, const int count, QList<QPair<QRect, QByteArray>>& jpegs, QList<QList<QRect>>& keep, QRect& dirty); // jpeg tiles only queued
+        _hot void drawJpegs_(const QList<QPair<QRect, QByteArray>>& jpegs, const QList<QList<QRect>>& keep);
+        _hot _nodiscard QList<QRect> newerAreas_(const std::uint32_t id, const QRect& area); // parts not covered by a newer frame, marked as from this one
+        _hot _nodiscard bool readCopyTile_(net::ByteReader& r, const QRect& tile, QList<QPair<QRect, QImage>>& copies) const; // false: broken tile
+        _hot void pasteCopies_(const std::uint32_t id, QList<QPair<QRect, QImage>>& copies);
+        _hot _nodiscard bool drawPaletteTile_(net::ByteReader& r, const std::uint32_t id, const QRect& tile); // false: broken tile
+        _hot void drawSolidTile_(net::ByteReader& r, const std::uint32_t id, const QRect& tile);
         void decodeVideo_(const QByteArray& data, const bool udp = false); // one H.264 frame of the whole screen
         void fitCanvas_(const int width, const int height); // a black canvas of a new size, no tile drawn yet
 

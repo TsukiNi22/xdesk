@@ -55,7 +55,6 @@ class AuditLog: public QObject {
         // ---------- Pre-Function -------- //
         _hot void write(const QString& level, const QString& category, const QString& session, const QString& message, const QJsonObject& data = {}); // append + emit entry
         _cold _nodiscard QList<QJsonObject> recent(const int count = 500) const; // last entries (oldest first)
-        _cold _nodiscard QString currentFile(void) const; // path of the jsonl of today
 
         // ------------ Function ---------- //
         /* shortcut */

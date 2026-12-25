@@ -95,12 +95,6 @@ void xdesk::ui::gui::TerminalWidget::setReadOnly(const bool read_only)
     this->setCursor(read_only ? Qt::ArrowCursor : Qt::IBeamCursor);
 }
 
-void xdesk::ui::gui::TerminalWidget::setGridSize(const int cols, const int rows)
-{
-    this->_screen.resize(cols, rows);
-    this->update();
-}
-
 QColor xdesk::ui::gui::TerminalWidget::color_(const std::int32_t color, const bool foreground) const
 {
     if (color == VT_DEFAULT_COLOR) return foreground ? Theme::palette().terminalFg : Theme::palette().terminalBg;

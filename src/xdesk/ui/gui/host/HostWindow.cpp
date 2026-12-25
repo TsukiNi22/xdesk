@@ -58,27 +58,12 @@ static QWidget* scrolled_page(QWidget* page)
     return scroll;
 }
 
-xdesk::ui::gui::HostWindow::HostWindow(host::Host& host, QWidget* parent)
-: QMainWindow(parent), _host{host}
+void xdesk::ui::gui::HostWindow::buildSidebar_(QWidget* sidebar)
 {
-    QWidget* root = new QWidget(this);
-    QHBoxLayout* rootLayout = new QHBoxLayout(root);
-    QWidget* sidebar = new QWidget(root);
     QVBoxLayout* sideLayout = new QVBoxLayout(sidebar);
-    QWidget* main = new QWidget(root);
-    QVBoxLayout* mainLayout = new QVBoxLayout(main);
     QHBoxLayout* brand = new QHBoxLayout();
     QLabel* logo = new QLabel();
     QFrame* rule = new QFrame(sidebar);
-    QHBoxLayout* bannerLayout = nullptr;
-    QLabel* bannerIcon = new QLabel();
-    QPushButton* bannerClose = nullptr;
-
-    this->setWindowTitle("xdesk - remote access");
-    this->setWindowIcon(QIcon(Theme::logo(64)));
-    this->resize(1180, 780);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->setSpacing(0);
 
     // Sidebar: brand, pages, theme, then the sharing switch at the bottom (always in reach)
     sidebar->setObjectName("sidebar");
@@ -113,10 +98,14 @@ xdesk::ui::gui::HostWindow::HostWindow(host::Host& host, QWidget* parent)
     this->_share->setObjectName("share");
     sideLayout->addWidget(this->_share);
     QObject::connect(this->_share, &QPushButton::clicked, this, &HostWindow::toggleSharing_);
+}
 
-    // Pages + tamper banner
-    mainLayout->setContentsMargins(26, 22, 26, 22);
-    mainLayout->setSpacing(14);
+void xdesk::ui::gui::HostWindow::buildTamperBanner_(QWidget* main)
+{
+    QHBoxLayout* bannerLayout = nullptr;
+    QLabel* bannerIcon = new QLabel();
+    QPushButton* bannerClose = nullptr;
+
     this->_banner = new QWidget(main);
     this->_banner->setObjectName("banner");
     this->_banner->setAttribute(Qt::WA_StyledBackground, true);
@@ -132,8 +121,10 @@ xdesk::ui::gui::HostWindow::HostWindow(host::Host& host, QWidget* parent)
     bannerLayout->addWidget(bannerClose);
     this->_banner->hide();
     QObject::connect(bannerClose, &QPushButton::clicked, this->_banner, &QWidget::hide);
-    mainLayout->addWidget(this->_banner);
+}
 
+void xdesk::ui::gui::HostWindow::buildFocusBanner_(QWidget* main)
+{
     // Request of a viewer whose control is paused by the focus of this panel
     this->_focusBanner = new QWidget(main);
     this->_focusBanner->setObjectName("focusBanner");
@@ -147,25 +138,10 @@ xdesk::ui::gui::HostWindow::HostWindow(host::Host& host, QWidget* parent)
     focusLayout->addWidget(focusRefuse);
     this->_focusBanner->hide();
     QObject::connect(focusRefuse, &QPushButton::clicked, this, [this]() {this->_host.refuseFocusRequest();});
-    mainLayout->addWidget(this->_focusBanner);
-    // Every page scrolls inside the window: a page change never resizes it (the size is the one of the user)
-    this->_pages = new QStackedWidget(main);
-    this->_pages->addWidget(scrolled_page(this->buildOverview_()));
-    this->_pages->addWidget(scrolled_page(this->buildSessions_()));
-    this->_pages->addWidget(scrolled_page(this->buildDevices_()));
-    this->_pages->addWidget(scrolled_page(this->buildLogs_()));
-    this->_pages->addWidget(this->buildSettings_());
-    mainLayout->addWidget(this->_pages, 1);
-    QObject::connect(this->_nav, &QListWidget::currentRowChanged, this, [this](const int row) {
-        this->_pages->setCurrentIndex(row);
-        QTimer::singleShot(0, this, &HostWindow::flowSettings_); // once the page is laid out
-    });
-    this->_nav->setCurrentRow(0);
-    rootLayout->addWidget(sidebar);
-    rootLayout->addWidget(main, 1);
-    this->setCentralWidget(root);
-    this->buildTray_();
+}
 
+void xdesk::ui::gui::HostWindow::connectHost_(void)
+{
     // Host events
     QObject::connect(&this->_host, &host::Host::stateChanged, this, [this]() {this->refreshOverview_(); this->refreshDevices_();});
     QObject::connect(&this->_host, &host::Host::sessionAdded, this, &HostWindow::refreshSession_);
@@ -194,6 +170,50 @@ xdesk::ui::gui::HostWindow::HostWindow(host::Host& host, QWidget* parent)
             else if (static_cast<unsigned char>(c) >= 0x20) this->_typed[key].append(c);
         }
     });
+}
+
+xdesk::ui::gui::HostWindow::HostWindow(host::Host& host, QWidget* parent)
+: QMainWindow(parent), _host{host}
+{
+    QWidget* root = new QWidget(this);
+    QHBoxLayout* rootLayout = new QHBoxLayout(root);
+    QWidget* sidebar = new QWidget(root);
+    QWidget* main = new QWidget(root);
+    QVBoxLayout* mainLayout = new QVBoxLayout(main);
+
+    this->setWindowTitle("xdesk - remote access");
+    this->setWindowIcon(QIcon(Theme::logo(64)));
+    this->resize(1180, 780);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    this->buildSidebar_(sidebar);
+
+    // Pages + tamper banner
+    mainLayout->setContentsMargins(26, 22, 26, 22);
+    mainLayout->setSpacing(14);
+    this->buildTamperBanner_(main);
+    mainLayout->addWidget(this->_banner);
+    this->buildFocusBanner_(main);
+    mainLayout->addWidget(this->_focusBanner);
+    // Every page scrolls inside the window: a page change never resizes it (the size is the one of the user)
+    this->_pages = new QStackedWidget(main);
+    this->_pages->addWidget(scrolled_page(this->buildOverview_()));
+    this->_pages->addWidget(scrolled_page(this->buildSessions_()));
+    this->_pages->addWidget(scrolled_page(this->buildDevices_()));
+    this->_pages->addWidget(scrolled_page(this->buildLogs_()));
+    this->_pages->addWidget(this->buildSettings_());
+    mainLayout->addWidget(this->_pages, 1);
+    QObject::connect(this->_nav, &QListWidget::currentRowChanged, this, [this](const int row) {
+        this->_pages->setCurrentIndex(row);
+        QTimer::singleShot(0, this, &HostWindow::flowSettings_); // once the page is laid out
+    });
+    this->_nav->setCurrentRow(0);
+    rootLayout->addWidget(sidebar);
+    rootLayout->addWidget(main, 1);
+    this->setCentralWidget(root);
+    this->buildTray_();
+
+    this->connectHost_();
     QObject::connect(&this->_host.log(), &core::AuditLog::entry, this, &HostWindow::addLog_);
     for (const QJsonObject& entry: this->_host.log().recent(500))
         this->addLog_(entry);

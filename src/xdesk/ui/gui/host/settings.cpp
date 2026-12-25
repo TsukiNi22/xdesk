@@ -38,39 +38,8 @@ File Description:
 
 //----------------------------------------------------------------//
 // Settings
-QWidget* xdesk::ui::gui::HostWindow::buildSettings_(void)
+void xdesk::ui::gui::HostWindow::fillNetworkForm_(QFormLayout* form)
 {
-    QScrollArea* scroll = new QScrollArea();
-    QWidget* page = new QWidget();
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    QBoxLayout* columns = new QBoxLayout(QBoxLayout::LeftToRight);
-    QWidget* networkBody = nullptr;
-    QWidget* accessBody = nullptr;
-    QWidget* streamBody = nullptr;
-    QFrame* networkCard = make_panel("Network", networkBody);
-    QFrame* accessCard = make_panel("Access & security", accessBody);
-    QFrame* streamCard = make_panel("Stream & interface", streamBody);
-    QFormLayout* network = new QFormLayout(networkBody);
-    QFormLayout* access = new QFormLayout(accessBody);
-    QFormLayout* stream = new QFormLayout(streamBody);
-    QVBoxLayout* left = new QVBoxLayout();
-    QHBoxLayout* save = new QHBoxLayout();
-    QLabel* streamHint = make_label("Lower = less bandwidth and CPU on this PC. Resolution caps the frames sent (a viewer can ask for less, never for more).", "muted");
-
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    layout->setContentsMargins(0, 0, 4, 0);
-    layout->setSpacing(16);
-    layout->addWidget(make_page_head("Settings", "Saved in config.json. Changing them needs the person in front of the PC (locked while a remote session has control)."));
-    for (QFormLayout* form: {network, access, stream}) {
-        form->setContentsMargins(18, 14, 18, 16);
-        form->setVerticalSpacing(10);
-        form->setHorizontalSpacing(16);
-        form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
-    }
-
-    // Network
     this->_setPort = new QSpinBox();
     this->_setPort->setRange(1, 65535);
     this->_setBind = new QLineEdit();
@@ -80,15 +49,19 @@ QWidget* xdesk::ui::gui::HostWindow::buildSettings_(void)
     this->_setDiscovery = new QCheckBox("Announce on the LAN (xdesk scan)");
     this->_setUdp = new QCheckBox("Video over encrypted UDP for the native viewers and the Android app (faster on lossy links)");
     this->_setLanes = new QCheckBox("Extra sockets for the web viewers when one connection holds the video back");
-    network->addRow(make_label("Port", "muted"), this->_setPort);
-    network->addRow(make_label("Listen on", "muted"), this->_setBind);
-    network->addRow(make_label("Exposure", "muted"), this->_setExposure);
-    network->addRow(make_label("Public address", "muted"), this->_setPublicHost);
-    network->addRow("", this->_setDiscovery);
-    network->addRow("", this->_setUdp);
-    network->addRow("", this->_setLanes);
+    form->addRow(make_label("Port", "muted"), this->_setPort);
+    form->addRow(make_label("Listen on", "muted"), this->_setBind);
+    form->addRow(make_label("Exposure", "muted"), this->_setExposure);
+    form->addRow(make_label("Public address", "muted"), this->_setPublicHost);
+    form->addRow("", this->_setDiscovery);
+    form->addRow("", this->_setUdp);
+    form->addRow("", this->_setLanes);
+}
 
-    // Stream
+void xdesk::ui::gui::HostWindow::fillStreamForm_(QFormLayout* form)
+{
+    QLabel* streamHint = make_label("Lower = less bandwidth and CPU on this PC. Resolution caps the frames sent (a viewer can ask for less, never for more).", "muted");
+
     this->_setFps = new QSpinBox();
     this->_setFps->setRange(1, 120);
     this->_setFps->setSuffix(" fps");
@@ -102,33 +75,32 @@ QWidget* xdesk::ui::gui::HostWindow::buildSettings_(void)
     this->_setLanguage = new QComboBox();
     this->_setLanguage->addItems({"en", "fr"});
     this->_setMinimized = new QCheckBox("Start in the tray");
-    stream->addRow(make_label("Max FPS", "muted"), this->_setFps);
-    stream->addRow(make_label("Resolution", "muted"), this->_setResolution);
+    form->addRow(make_label("Max FPS", "muted"), this->_setFps);
+    form->addRow(make_label("Resolution", "muted"), this->_setResolution);
     this->_setAutoResolution = new QCheckBox("Automatic resolution (slow links)");
     this->_setAutoResolution->setToolTip("A viewer whose link cannot follow even at the lowest quality gets a lower resolution, raised again once the link is calm");
-    stream->addRow("", this->_setAutoResolution);
+    form->addRow("", this->_setAutoResolution);
     this->_setH264 = new QCheckBox("Video for far viewers");
     this->_setH264->setToolTip("While the link of a viewer is the bottleneck, the large moves (video, dragged windows) go as video: far fewer bytes, then the screen is sent again sharp once still. openh264: " + platform::h264_library());
-    stream->addRow("", this->_setH264);
+    form->addRow("", this->_setH264);
     this->_setHardwareVideo = new QCheckBox("Encode the video on the GPU");
     this->_setHardwareVideo->setToolTip(platform::av_available() ? "NVENC, Quick Sync or VA-API through " + platform::av_library() + ": 4K at 60 fps with almost no CPU (openh264 otherwise, up to 1920 x 1200)" : "Needs the FFmpeg 8 libraries (" + platform::av_library() + "): openh264 meanwhile");
-    stream->addRow("", this->_setHardwareVideo);
+    form->addRow("", this->_setHardwareVideo);
     this->_setVideoCodec = new QComboBox();
     this->_setVideoCodec->addItem("Automatic (AV1, HEVC, then H.264)", "auto");
     this->_setVideoCodec->addItem("H.264 first", "h264");
     this->_setVideoCodec->addItem("HEVC first", "hevc");
     this->_setVideoCodec->addItem("AV1 first", "av1");
     this->_setVideoCodec->setToolTip("Codec tried first on the GPU: the first one the GPU encodes and the viewer decodes is used");
-    stream->addRow(make_label("Video codec", "muted"), this->_setVideoCodec);
-    stream->addRow(make_label("Image quality", "muted"), this->_setQuality);
-    stream->addRow(streamHint);
-    stream->addRow(make_label("Language", "muted"), this->_setLanguage);
-    stream->addRow("", this->_setMinimized);
-    left->setSpacing(16);
-    left->addWidget(networkCard);
-    left->addWidget(streamCard, 1); // both columns end on the same line
+    form->addRow(make_label("Video codec", "muted"), this->_setVideoCodec);
+    form->addRow(make_label("Image quality", "muted"), this->_setQuality);
+    form->addRow(streamHint);
+    form->addRow(make_label("Language", "muted"), this->_setLanguage);
+    form->addRow("", this->_setMinimized);
+}
 
-    // Access
+void xdesk::ui::gui::HostWindow::fillAccessForm_(QFormLayout* form)
+{
     this->_setCodeLength = new QSpinBox();
     this->_setCodeLength->setRange(6, 24);
     this->_setCodeLifetime = new QSpinBox();
@@ -158,21 +130,61 @@ QWidget* xdesk::ui::gui::HostWindow::buildSettings_(void)
     this->_setFocusDelay->setSuffix(" s");
     this->_setShell = new QLineEdit();
     this->_setShell->setPlaceholderText("default shell");
-    access->addRow(make_label("Code length", "muted"), this->_setCodeLength);
-    access->addRow(make_label("Code lifetime", "muted"), this->_setCodeLifetime);
-    access->addRow(make_label("Ask before accepting", "muted"), this->_setApproval);
-    access->addRow(make_label("Max sessions", "muted"), this->_setMaxSessions);
-    access->addRow(make_label("Failures before ban", "muted"), this->_setMaxFailures);
-    access->addRow(make_label("Idle kick", "muted"), this->_setIdle);
-    access->addRow("", this->_setAllowControl);
-    access->addRow("", this->_setAllowTerminal);
-    access->addRow("", this->_setAllowClipboard);
-    access->addRow("", this->_setAllowWeb);
-    access->addRow("", this->_setViewOnly);
-    access->addRow("", this->_setBanOnTamper);
-    access->addRow("", this->_setFocusRequest);
-    access->addRow(make_label("Control given back after", "muted"), this->_setFocusDelay);
-    access->addRow(make_label("Terminal shell", "muted"), this->_setShell);
+    form->addRow(make_label("Code length", "muted"), this->_setCodeLength);
+    form->addRow(make_label("Code lifetime", "muted"), this->_setCodeLifetime);
+    form->addRow(make_label("Ask before accepting", "muted"), this->_setApproval);
+    form->addRow(make_label("Max sessions", "muted"), this->_setMaxSessions);
+    form->addRow(make_label("Failures before ban", "muted"), this->_setMaxFailures);
+    form->addRow(make_label("Idle kick", "muted"), this->_setIdle);
+    form->addRow("", this->_setAllowControl);
+    form->addRow("", this->_setAllowTerminal);
+    form->addRow("", this->_setAllowClipboard);
+    form->addRow("", this->_setAllowWeb);
+    form->addRow("", this->_setViewOnly);
+    form->addRow("", this->_setBanOnTamper);
+    form->addRow("", this->_setFocusRequest);
+    form->addRow(make_label("Control given back after", "muted"), this->_setFocusDelay);
+    form->addRow(make_label("Terminal shell", "muted"), this->_setShell);
+}
+
+QWidget* xdesk::ui::gui::HostWindow::buildSettings_(void)
+{
+    QScrollArea* scroll = new QScrollArea();
+    QWidget* page = new QWidget();
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    QBoxLayout* columns = new QBoxLayout(QBoxLayout::LeftToRight);
+    QWidget* networkBody = nullptr;
+    QWidget* accessBody = nullptr;
+    QWidget* streamBody = nullptr;
+    QFrame* networkCard = make_panel("Network", networkBody);
+    QFrame* accessCard = make_panel("Access & security", accessBody);
+    QFrame* streamCard = make_panel("Stream & interface", streamBody);
+    QFormLayout* network = new QFormLayout(networkBody);
+    QFormLayout* access = new QFormLayout(accessBody);
+    QFormLayout* stream = new QFormLayout(streamBody);
+    QVBoxLayout* left = new QVBoxLayout();
+    QHBoxLayout* save = new QHBoxLayout();
+
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    layout->setContentsMargins(0, 0, 4, 0);
+    layout->setSpacing(16);
+    layout->addWidget(make_page_head("Settings", "Saved in config.json. Changing them needs the person in front of the PC (locked while a remote session has control)."));
+    for (QFormLayout* form: {network, access, stream}) {
+        form->setContentsMargins(18, 14, 18, 16);
+        form->setVerticalSpacing(10);
+        form->setHorizontalSpacing(16);
+        form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+    }
+
+    this->fillNetworkForm_(network);
+    this->fillStreamForm_(stream);
+    left->setSpacing(16);
+    left->addWidget(networkCard);
+    left->addWidget(streamCard, 1); // both columns end on the same line
+
+    this->fillAccessForm_(access);
     columns->setSpacing(16);
     columns->addLayout(left, 1);
     columns->addWidget(accessCard, 1);

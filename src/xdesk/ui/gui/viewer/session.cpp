@@ -26,16 +26,10 @@ File Description:
 #include <QScrollBar>
 #include <QAction>
 
-QWidget* xdesk::ui::gui::ViewerWindow::buildViewer_(void)
+void xdesk::ui::gui::ViewerWindow::buildToolbar_(QAction*& fit, QAction*& fullscreen)
 {
-    QWidget* page = new QWidget();
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    QAction* fit = nullptr;
-    QAction* fullscreen = nullptr;
     QLabel* qualityLabel = new QLabel("  Quality ");
 
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
     this->_toolbar = new QToolBar();
     this->_toolbar->setIconSize(QSize(18, 18));
     this->_toolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -83,7 +77,10 @@ QWidget* xdesk::ui::gui::ViewerWindow::buildViewer_(void)
         this->_closedText->setText("You left the session.");
         this->_pages->setCurrentIndex(3);
     });
-    layout->addWidget(this->_toolbar);
+}
+
+void xdesk::ui::gui::ViewerWindow::buildScreenTab_(void)
+{
     this->_tabs = new QTabWidget();
     this->_tabs->setDocumentMode(true);
     this->_tabs->setTabsClosable(true);
@@ -104,7 +101,10 @@ QWidget* xdesk::ui::gui::ViewerWindow::buildViewer_(void)
     QObject::connect(this->_screenArea->verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() {this->_viewTimer.start();});
     this->_screenArea->viewport()->installEventFilter(this);
     this->_tabs->tabBar()->setTabButton(0, QTabBar::RightSide, nullptr);
-    layout->addWidget(this->_tabs, 1);
+}
+
+void xdesk::ui::gui::ViewerWindow::connectViewer_(QAction* fit, QAction* fullscreen)
+{
     QObject::connect(this->_controlAction, &QAction::toggled, this, [this](const bool on) {
         this->_screen->setControl(on);
         this->_client.requestMode(on ? "control" : "view");
@@ -136,5 +136,21 @@ QWidget* xdesk::ui::gui::ViewerWindow::buildViewer_(void)
             return;
         }
     });
+}
+
+QWidget* xdesk::ui::gui::ViewerWindow::buildViewer_(void)
+{
+    QWidget* page = new QWidget();
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    QAction* fit = nullptr;
+    QAction* fullscreen = nullptr;
+
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    this->buildToolbar_(fit, fullscreen);
+    layout->addWidget(this->_toolbar);
+    this->buildScreenTab_();
+    layout->addWidget(this->_tabs, 1);
+    this->connectViewer_(fit, fullscreen);
     return page;
 }

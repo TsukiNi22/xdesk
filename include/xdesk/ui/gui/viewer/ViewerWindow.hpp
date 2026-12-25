@@ -90,6 +90,9 @@ class ViewerWindow: public QMainWindow {
         bool eventFilter(QObject* watched, QEvent* event) override; // resizes of the screen area
         _nodiscard QWidget* buildConnect_(void);
         _nodiscard QWidget* buildViewer_(void);
+        void buildToolbar_(QAction*& fit, QAction*& fullscreen); // the two actions connected once the view exists
+        void buildScreenTab_(void);
+        void connectViewer_(QAction* fit, QAction* fullscreen);
         void scan_(void);
         void loadRecent_(void);
         void startConnection_(void);

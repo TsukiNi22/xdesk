@@ -43,35 +43,55 @@ File Description:
 #include <QDialog>
 #include <QUrl>
 
+// One entry per address (data = endpoint * 2 + 1 for its numeric address when the link has a name), returns the one selected first
+static int add_qr_addresses(QComboBox* address, const QList<xdesk::net::Endpoint>& endpoints, const int endpoint)
+{
+    int first = -1;
+
+    for (int i = 0; i < endpoints.size(); ++i) {
+        const QString host = QUrl(endpoints[i].url).host();
+        if (i == endpoint || (endpoint < 0 && first < 0 && xdesk::ui::gui::endpoint_kind(endpoints[i]) != "local")) first = address->count();
+        address->addItem(endpoints[i].label + "  ·  " + host, i * 2);
+        if (!endpoints[i].ip.isEmpty() && endpoints[i].ip != host) address->addItem(endpoints[i].label + "  ·  " + endpoints[i].ip, i * 2 + 1);
+    }
+    return first;
+}
+
+// App link (xdesk://, pinned fingerprint) | browser link (https://, web client), app = the app button (checked)
+static QWidget* make_qr_target(QDialog* dialog, QButtonGroup* group, QToolButton*& app)
+{
+    QWidget* target = new QWidget(dialog);
+    QHBoxLayout* targetLayout = new QHBoxLayout(target);
+    QToolButton* browser = new QToolButton(target);
+
+    app = new QToolButton(target);
+    target->setObjectName("segmented");
+    target->setAttribute(Qt::WA_StyledBackground, true);
+    targetLayout->setContentsMargins(1, 1, 1, 1);
+    targetLayout->setSpacing(0);
+    app->setText("xdesk app (Android)");
+    browser->setText("Browser");
+    for (QToolButton* button: {app, browser}) {
+        button->setCheckable(true);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        group->addButton(button);
+        targetLayout->addWidget(button);
+    }
+    app->setChecked(true);
+    return target;
+}
+
 //----------------------------------------------------------------//
 // Overview
-QWidget* xdesk::ui::gui::HostWindow::buildOverview_(void)
+void xdesk::ui::gui::HostWindow::fillCodeCard_(QWidget* codeBody)
 {
-    QWidget* page = new QWidget();
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    QHBoxLayout* top = new QHBoxLayout();
-    QWidget* codeBody = nullptr;
-    QWidget* statusBody = nullptr;
-    QWidget* endpointsBody = nullptr;
+    QVBoxLayout* codeLayout = new QVBoxLayout(codeBody);
     QPushButton* copy = make_button("Copy", "", "copy");
     QPushButton* rotate = make_button("New code", "ghost", "refresh");
     QPushButton* qr = make_button("QR code", "", "qr");
     QHBoxLayout* codeButtons = nullptr;
-    QVBoxLayout* codeLayout = nullptr;
-    QFormLayout* statusLayout = nullptr;
-    QVBoxLayout* endpointsLayout = nullptr;
-    QFrame* codeCard = make_panel("Connection code", codeBody);
-    QFrame* statusCard = make_panel("Status", statusBody);
-    QFrame* endpointsCard = nullptr;
 
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(16);
-    this->_shareState = make_label("", "pill");
-    layout->addWidget(make_page_head("Overview", "", this->_shareState, &this->_identity));
-
-    // Code
-    codeCard->setProperty("accent", true);
-    codeLayout = new QVBoxLayout(codeBody);
     codeLayout->setContentsMargins(20, 16, 20, 18);
     codeLayout->setSpacing(8);
     codeLayout->addWidget(make_label("Give it to the person who connects: it works once, then changes", "muted"));
@@ -101,9 +121,12 @@ QWidget* xdesk::ui::gui::HostWindow::buildOverview_(void)
     QObject::connect(copy, &QPushButton::clicked, this, [this]() {QGuiApplication::clipboard()->setText(this->_host.code().display());});
     QObject::connect(qr, &QPushButton::clicked, this, [this]() {this->showQr_(-1);});
     QObject::connect(rotate, &QPushButton::clicked, this, [this]() {this->_host.rotateCode();});
+}
 
-    // Status
-    statusLayout = new QFormLayout(statusBody);
+void xdesk::ui::gui::HostWindow::fillStatusCard_(QWidget* statusBody)
+{
+    QFormLayout* statusLayout = new QFormLayout(statusBody);
+
     statusLayout->setContentsMargins(20, 16, 20, 18);
     statusLayout->setVerticalSpacing(12);
     statusLayout->setHorizontalSpacing(18);
@@ -116,12 +139,15 @@ QWidget* xdesk::ui::gui::HostWindow::buildOverview_(void)
     statusLayout->addRow(make_label("Screen", "muted"), this->_statusCapture);
     statusLayout->addRow(make_label("Input", "muted"), this->_statusInput);
     statusLayout->addRow(make_label("Encryption", "muted"), this->_statusTls);
-    top->setSpacing(16);
-    top->addWidget(codeCard, 3);
-    top->addWidget(statusCard, 2);
-    layout->addLayout(top);
+}
 
-    // Addresses: one row per path, the exposure chooser in the header
+// Addresses: one row per path, the exposure chooser in the header
+QFrame* xdesk::ui::gui::HostWindow::buildEndpointsCard_(void)
+{
+    QWidget* endpointsBody = nullptr;
+    QFrame* endpointsCard = nullptr;
+    QVBoxLayout* endpointsLayout = nullptr;
+
     this->_exposure = make_exposure_box();
     endpointsCard = make_panel("Who can reach this PC", endpointsBody, {make_label("Open to", "muted"), this->_exposure});
     endpointsLayout = new QVBoxLayout(endpointsBody);
@@ -143,7 +169,34 @@ QWidget* xdesk::ui::gui::HostWindow::buildOverview_(void)
         if (!this->_host.applySettings(s)) QMessageBox::warning(this, "Locked", "Settings cannot change while a remote session controls this PC or has a terminal.");
         this->loadSettings_();
     });
-    layout->addWidget(endpointsCard);
+    return endpointsCard;
+}
+
+QWidget* xdesk::ui::gui::HostWindow::buildOverview_(void)
+{
+    QWidget* page = new QWidget();
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    QHBoxLayout* top = new QHBoxLayout();
+    QWidget* codeBody = nullptr;
+    QWidget* statusBody = nullptr;
+    QFrame* codeCard = make_panel("Connection code", codeBody);
+    QFrame* statusCard = make_panel("Status", statusBody);
+
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(16);
+    this->_shareState = make_label("", "pill");
+    layout->addWidget(make_page_head("Overview", "", this->_shareState, &this->_identity));
+
+    // Code
+    codeCard->setProperty("accent", true);
+    this->fillCodeCard_(codeBody);
+    this->fillStatusCard_(statusBody);
+    top->setSpacing(16);
+    top->addWidget(codeCard, 3);
+    top->addWidget(statusCard, 2);
+    layout->addLayout(top);
+
+    layout->addWidget(this->buildEndpointsCard_());
     layout->addStretch(1);
     return page;
 }
@@ -266,16 +319,34 @@ void xdesk::ui::gui::HostWindow::refreshEndpoints_(void)
     }
 }
 
+void xdesk::ui::gui::HostWindow::drawQr_(const net::Endpoint& e, const bool app, const bool numeric, QLabel* image, QLabel* link, QLabel* hint)
+{
+    const QUrl url(e.url);
+    const QString code = security::normalize_code(this->_host.code().display());
+    // The app always gets the address: no SNI = the pinned certificate (a tailnet name gets the tailscale one)
+    const QString host = (app || numeric) && !e.ip.isEmpty() ? e.ip : url.host();
+    const QString hostPort = (host.contains(':') ? "[" + host + "]" : host) + ":" + QString::number(url.port(e.port));
+    const bool trusted = host.endsWith(".ts.net", Qt::CaseInsensitive) && host == this->_host.exposure().certificateName();
+    const QString text = app
+        ? "xdesk://" + hostPort + "?fp=" + QString::fromLatin1(this->_host.certificate().fingerprint().toHex()) + "&code=" + code
+        : "https://" + hostPort + "/?code=" + code;
+
+    image->setPixmap(qr_pixmap(text, 300));
+    link->setText(text.section('?', 0, 0) + "  ·  code " + this->_host.code().display()); // the fingerprint stays in the tooltip (too long to read)
+    link->setToolTip(text);
+    hint->setText(app
+        ? "Android: the camera (or Google Lens) opens the xdesk app, which trusts this PC without asking. No app yet: use Browser, the web page offers it."
+        : trusted ? "Any device of the tailnet: the camera opens the web client with the code (certificate issued by Tailscale, no warning)."
+        : "Any phone: the camera opens the web client with the code. The browser warns once about the self-signed certificate: compare the host identity.");
+}
+
 void xdesk::ui::gui::HostWindow::showQr_(const int endpoint)
 {
     QDialog* dialog = new QDialog(this);
     QVBoxLayout* layout = new QVBoxLayout(dialog);
     QComboBox* address = new QComboBox(dialog);
-    QWidget* target = new QWidget(dialog);
-    QHBoxLayout* targetLayout = new QHBoxLayout(target);
     QButtonGroup* group = new QButtonGroup(dialog);
-    QToolButton* app = new QToolButton(target);
-    QToolButton* browser = new QToolButton(target);
+    QToolButton* app = nullptr;
     QLabel* image = new QLabel(dialog);
     QLabel* link = make_label("", "mono");
     QLabel* hint = make_label("", "muted");
@@ -284,7 +355,6 @@ void xdesk::ui::gui::HostWindow::showQr_(const int endpoint)
     QPushButton* close = make_button("Close", "ghost");
     QHBoxLayout* buttons = new QHBoxLayout();
     const QList<net::Endpoint> endpoints = this->_host.exposure().endpoints();
-    int first = -1;
     std::function<void(void)> draw;
 
     if (!this->_host.isSharing() || endpoints.isEmpty()) {
@@ -300,31 +370,10 @@ void xdesk::ui::gui::HostWindow::showQr_(const int endpoint)
     layout->addWidget(make_label("Scan with a phone", "title"));
     lead->setWordWrap(true);
     layout->addWidget(lead);
-    // One entry per address (data = endpoint * 2 + 1 for its numeric address when the link has a name)
-    for (int i = 0; i < endpoints.size(); ++i) {
-        const QString host = QUrl(endpoints[i].url).host();
-        if (i == endpoint || (endpoint < 0 && first < 0 && endpoint_kind(endpoints[i]) != "local")) first = address->count();
-        address->addItem(endpoints[i].label + "  ·  " + host, i * 2);
-        if (!endpoints[i].ip.isEmpty() && endpoints[i].ip != host) address->addItem(endpoints[i].label + "  ·  " + endpoints[i].ip, i * 2 + 1);
-    }
-    address->setCurrentIndex(std::max(0, first));
+    address->setCurrentIndex(std::max(0, add_qr_addresses(address, endpoints, endpoint)));
     layout->addWidget(address);
 
-    // App link (xdesk://, pinned fingerprint) | browser link (https://, web client)
-    target->setObjectName("segmented");
-    target->setAttribute(Qt::WA_StyledBackground, true);
-    targetLayout->setContentsMargins(1, 1, 1, 1);
-    targetLayout->setSpacing(0);
-    app->setText("xdesk app (Android)");
-    browser->setText("Browser");
-    for (QToolButton* button: {app, browser}) {
-        button->setCheckable(true);
-        button->setCursor(Qt::PointingHandCursor);
-        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        group->addButton(button);
-        targetLayout->addWidget(button);
-    }
-    app->setChecked(true);
+    QWidget* target = make_qr_target(dialog, group, app);
     layout->addWidget(target);
     image->setObjectName("qr");
     image->setAlignment(Qt::AlignCenter);
@@ -339,24 +388,8 @@ void xdesk::ui::gui::HostWindow::showQr_(const int endpoint)
     buttons->addWidget(close);
     layout->addLayout(buttons);
     draw = [this, address, app, image, link, hint, endpoints]() {
-        const net::Endpoint& e = endpoints.value(address->currentData().toInt() / 2);
-        const QUrl url(e.url);
-        const QString code = security::normalize_code(this->_host.code().display());
-        // The app always gets the address: no SNI = the pinned certificate (a tailnet name gets the tailscale one)
-        const QString host = (app->isChecked() || address->currentData().toInt() % 2 == 1) && !e.ip.isEmpty() ? e.ip : url.host();
-        const QString hostPort = (host.contains(':') ? "[" + host + "]" : host) + ":" + QString::number(url.port(e.port));
-        const bool trusted = host.endsWith(".ts.net", Qt::CaseInsensitive) && host == this->_host.exposure().certificateName();
-        const QString text = app->isChecked()
-            ? "xdesk://" + hostPort + "?fp=" + QString::fromLatin1(this->_host.certificate().fingerprint().toHex()) + "&code=" + code
-            : "https://" + hostPort + "/?code=" + code;
-
-        image->setPixmap(qr_pixmap(text, 300));
-        link->setText(text.section('?', 0, 0) + "  ·  code " + this->_host.code().display()); // the fingerprint stays in the tooltip (too long to read)
-        link->setToolTip(text);
-        hint->setText(app->isChecked()
-            ? "Android: the camera (or Google Lens) opens the xdesk app, which trusts this PC without asking. No app yet: use Browser, the web page offers it."
-            : trusted ? "Any device of the tailnet: the camera opens the web client with the code (certificate issued by Tailscale, no warning)."
-            : "Any phone: the camera opens the web client with the code. The browser warns once about the self-signed certificate: compare the host identity.");
+        const int data = address->currentData().toInt();
+        this->drawQr_(endpoints.value(data / 2), app->isChecked(), data % 2 == 1, image, link, hint);
     };
     QObject::connect(address, &QComboBox::currentIndexChanged, dialog, [draw](const int) {draw();});
     QObject::connect(group, &QButtonGroup::buttonClicked, dialog, [draw](QAbstractButton*) {draw();});

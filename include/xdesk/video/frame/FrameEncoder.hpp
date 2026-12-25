@@ -35,6 +35,7 @@ File Description:
     #include <QRectF>               // QRectF
     #include <memory>               // std::shared_ptr
     #include <QList>                // QList
+    #include <QPair>                // QPair
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//
@@ -80,6 +81,18 @@ class FrameEncoder {
         _hot void findCopies_(const QImage& image, const QVector<std::uint64_t>& hashes, QVector<int>& offsets) const; // offsets[tile] = rows its content moved down since the previous frame (0 = not found)
         _hot _nodiscard QList<QByteArray> copyTiles_(const QVector<int>& offsets); // copy tiles of the found offsets (runs of a row), their quality taken from their sources
         _hot _nodiscard QByteArray encodeVideo_(const QImage& image, const QVector<std::uint64_t>& hashes, const int quality); // Binary::Video message (empty = failed: tiles), every tile then known as lossy
+        _cold void resize_(const int width, const int height); // tile grid of a new frame size, everything sent again
+        _hot void hashTiles_(const QImage& image, QVector<std::uint64_t>& hashes) const; // hash of every tile (rows in parallel)
+        _hot _nodiscard QVector<bool> trackTiles_(QVector<std::uint64_t>& hashes, const qint64 now); // <shown> per tile (hidden ones keep the sent hash), stamps the changed ones
+        _hot int countChanged_(const QVector<std::uint64_t>& hashes, const QVector<int>& offsets, int& moved) const; // changed tiles not copied, moved = the ones the client already had
+        _hot _nodiscard QList<QByteArray> scrollTiles_(const QImage& image, const QVector<std::uint64_t>& hashes, const bool whole, QVector<int>& offsets); // copy tiles of a scroll (whole = the client has the whole screen)
+        _hot _nodiscard QList<QPair<int, qsizetype>> planTiles_(const QVector<std::uint64_t>& hashes, const QVector<int>& offsets, const QVector<bool>& shown, const qint64 now, const int quiet, const int motion, const bool still, QVector<int>& want); // quality of the changed tiles, returns <priority, tile> to send sharper
+        _hot void lightenForLink_(QVector<int>& want) const; // lower qualities when the link cannot carry the update
+        _hot void addSharper_(QList<QPair<int, qsizetype>>& sharper, const int quiet, QVector<int>& want); // sharper tiles within the budget
+        _hot void encodeExactRow_(const QImage& image, const int ty, QVector<int>& want, QList<QByteArray>& out); // solid / palette tiles of a row (their want set to 0)
+        _hot void encodeJpegRow_(const QImage& image, const int ty, const QVector<int>& want, QVector<std::uint64_t>& hashes, QList<QByteArray>& out, double& tileBytes, int& tileCount); // jpeg runs of a row (hash 0 = not sent)
+        _hot void updateTileBytes_(const QVector<double>& tileBytes, const QVector<int>& tileCount); // mean bytes of a jpeg tile, per row sums
+        _hot _nodiscard QByteArray frameMessage_(const QList<QByteArray>& copies, const QVector<QList<QByteArray>>& rows); // Binary::Frame message, empty = no tile
 
     public:
         // ---------- Pre-Function -------- //

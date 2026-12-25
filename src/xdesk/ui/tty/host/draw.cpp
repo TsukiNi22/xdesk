@@ -138,7 +138,7 @@ void xdesk::ui::tty::HostTui::drawFooter_(void)
     }
 }
 
-void xdesk::ui::tty::HostTui::drawModal_(void)
+QRect xdesk::ui::tty::HostTui::drawHelp_(void)
 {
     const int w = this->_canvas.width();
     const int h = this->_canvas.height();
@@ -147,116 +147,155 @@ void xdesk::ui::tty::HostTui::drawModal_(void)
     QStringList lines;
     QRect box;
 
+    lines = {
+        "Everywhere",
+        "  1-5 / tab / click        pages",
+        "  ↑ ↓ pgup pgdn / wheel    select",
+        "  s                        start / stop sharing",
+        "  x                        dismiss the tampering banner",
+        "  q / ctrl+c               quit (sessions disconnected)",
+        "  a / t / r                accept / accept & trust / refuse a connection",
+        "Overview",
+        "  n new code   y copy the code   enter QR code of the address   c copy its link",
+        "  e / ← →   who can reach this PC (LAN, Tailscale, tunnels...)",
+        "Sessions",
+        "  v c t p      view / control / terminal / clipboard rights",
+        "  m / enter    watch the remote terminals live (read only)",
+        "  k disconnect   b ban (device + address)   K disconnect everybody",
+        "Devices",
+        "  T trust   U untrust   f forget   u unban (type unban)",
+        "Logs",
+        "  l level   c category   / search   esc clear   enter details   f follow",
+        "Settings",
+        "  ← → change   space toggle   enter edit   ctrl+s / w save   r revert",
+        "",
+        "Mouse: tabs, buttons, rows (a second click opens / changes), ◂ ▸ of a value, ✕ closes",
+        "Copy: y / c use the terminal clipboard (OSC 52); shift + drag selects text too",
+    };
+    box = QRect((w - 86) / 2, std::max(1, (h - static_cast<int>(lines.size()) - 4) / 2), std::min(86, w - 2), std::min(h - 2, static_cast<int>(lines.size()) + 4));
+    this->_canvas.box(box, "Keys", border, inside);
+    for (int i = 0; i < lines.size() && i < box.height() - 4; ++i)
+        this->_canvas.text(box.left() + 2, box.top() + 2 + i, lines[i], lines[i].startsWith(' ') || lines[i].isEmpty() ? inside : st(ACCENT, DARK, true), box.width() - 4);
+    return box;
+}
+
+// Clickable hints of the last line
+void xdesk::ui::tty::HostTui::drawQrHints_(const QRect& box, const QStringList& shown)
+{
+    const QString& hint = shown.last();
+    const int row = box.top() + 1 + static_cast<int>(shown.size());
+    for (const QPair<QString, QString>& part: QList<QPair<QString, QString>>{{"tab: app / browser link", "tab"}, {"c: copy the link", "c"}, {"esc: close", "esc"}}) {
+        const int at = static_cast<int>(hint.indexOf(part.first));
+        const QString key = part.second;
+        if (at >= 0) this->_hits.append(Hit{QRect(box.left() + 2 + at, row, static_cast<int>(part.first.size()), 1), [this, key]() {this->onKey_(key, key == "c" ? QByteArray("c") : QByteArray());}});
+    }
+}
+
+QRect xdesk::ui::tty::HostTui::drawText_(void)
+{
+    const int w = this->_canvas.width();
+    const int h = this->_canvas.height();
+    const Style border = st(ACCENT, DARK);
+    const Style inside = st(QColor(), DARK);
+    QRect box;
+
+    const bool qr = this->_modalTitle.startsWith("QR code");
+    const QStringList shown = qr ? this->_modalLines.mid(0, this->_modalLines.size() - 1) : this->_modalLines;
+    int width = static_cast<int>(this->_modalTitle.size()) + 6;
+    for (const QString& line: shown)
+        width = std::max(width, static_cast<int>(line.size()) + 4);
+    box = QRect(std::max(0, (w - width) / 2), 1, std::min(width, w), std::min(h - 2, static_cast<int>(shown.size()) + 4));
+    this->_canvas.box(box, this->_modalTitle, border, inside);
+    this->_modalScroll = std::clamp(this->_modalScroll, 0, std::max(0, static_cast<int>(shown.size()) - (box.height() - 4)));
+    for (int i = 0; i + this->_modalScroll < shown.size() && i < box.height() - 4; ++i) {
+        const QString& line = shown[i + this->_modalScroll];
+        const bool code = qr && i + this->_modalScroll < shown.size() - 4;
+        this->_canvas.text(box.left() + 2, box.top() + 2 + i, line, code ? st(QColor(Qt::white), QColor(Qt::black)) : inside, box.width() - 4);
+    }
+    if (qr && box.height() - 4 >= shown.size()) this->drawQrHints_(box, shown);
+    if (qr && box.height() - 4 < shown.size()) this->_canvas.text(box.left() + 2, box.bottom(), " terminal too small for the whole code: make it taller ", st(WARN, DARK, true), box.width() - 4);
+    return box;
+}
+
+QRect xdesk::ui::tty::HostTui::drawPrompt_(void)
+{
+    const int w = this->_canvas.width();
+    const int h = this->_canvas.height();
+    const Style border = st(ACCENT, DARK);
+    const Style inside = st(QColor(), DARK);
+    QRect box;
+
+    const bool word = this->_modal == Modal::Confirm && !this->_confirmWord.isEmpty();
+    const int width = std::min(w - 4, std::max(60, static_cast<int>(this->_modalTitle.size()) + 6));
+    box = QRect((w - width) / 2, h / 2 - 3, width, 6);
+    this->_canvas.box(box, this->_modal == Modal::Input ? "Edit" : "Confirm", border, inside);
+    this->_canvas.text(box.left() + 2, box.top() + 2, this->_modalTitle, st(QColor(), DARK, true), box.width() - 4);
+    if (this->_modal == Modal::Input || word) {
+        const QString prompt = word ? "type " + this->_confirmWord + ": " : "> ";
+        const int x = this->_canvas.text(box.left() + 2, box.top() + 3, prompt, st(MUTED, DARK));
+        const int end = this->_canvas.text(x, box.top() + 3, this->_input.right(box.width() - 6 - static_cast<int>(prompt.size())), st(ACCENT, DARK, true));
+        this->_canvas.text(end, box.top() + 3, "█", st(ACCENT, DARK));
+        const int ok = this->_canvas.text(box.left() + 2, box.bottom(), " enter confirm ", st(DARK, ACCENT, true));
+        const int cancel = this->_canvas.text(ok + 1, box.bottom(), " esc cancel ", st(DARK, MUTED, true));
+        this->_hits.append(Hit{QRect(box.left() + 2, box.bottom(), ok - box.left() - 2, 1), [this]() {this->onKey_("enter", "\r");}});
+        this->_hits.append(Hit{QRect(ok + 1, box.bottom(), cancel - ok - 1, 1), [this]() {this->onKey_("esc", "\x1b");}});
+    } else {
+        const int yes = this->_canvas.text(box.left() + 2, box.top() + 3, " y  Yes ", st(DARK, ACCENT, true));
+        const int no = this->_canvas.text(yes + 2, box.top() + 3, " n  No ", st(DARK, MUTED, true));
+        this->_hits.append(Hit{QRect(box.left() + 2, box.top() + 3, yes - box.left() - 2, 1), [this]() {this->onKey_("y", "y");}});
+        this->_hits.append(Hit{QRect(yes + 2, box.top() + 3, no - yes - 2, 1), [this]() {this->onKey_("n", "n");}});
+    }
+    return box;
+}
+
+void xdesk::ui::tty::HostTui::drawMirrorBar_(const QRect& box, const bool several)
+{
+    int x = this->_canvas.text(2, box.bottom(), " esc close ", st(DARK, MUTED, true));
+    this->_hits.append(Hit{QRect(2, box.bottom(), x - 2, 1), [this]() {this->onKey_("esc", "\x1b");}});
+    if (several) {
+        const int prev = x + 1;
+        x = this->_canvas.text(prev, box.bottom(), " ◂ ", st(DARK, MUTED, true));
+        this->_hits.append(Hit{QRect(prev, box.bottom(), x - prev, 1), [this]() {this->onKey_("left", QByteArray());}});
+        const int next = x + 1;
+        x = this->_canvas.text(next, box.bottom(), " ▸ ", st(DARK, MUTED, true));
+        this->_hits.append(Hit{QRect(next, box.bottom(), x - next, 1), [this]() {this->onKey_("right", QByteArray());}});
+    }
+    this->_canvas.text(x + 1, box.bottom(), " wheel / ↑ ↓ pgup pgdn scroll" + (this->_mirrorScroll ? " · " + QString::number(this->_mirrorScroll) + " lines up (end: bottom)" : QString()) + " ", st(MUTED, DARK), box.width() - x - 3);
+}
+
+QRect xdesk::ui::tty::HostTui::drawMirrorModal_(void)
+{
+    const int w = this->_canvas.width();
+    const int h = this->_canvas.height();
+    QRect box;
+
+    const gui::VtScreen* vt = this->_mirrors.value(this->_mirror);
+    const QStringList keys = this->mirrorsOf_(this->_mirror.section('/', 0, 0));
+    const host::Session* s = this->_host.session(this->_mirror.section('/', 0, 0));
+    box = QRect(0, 1, w, h - 1);
+    this->_canvas.box(box, "Terminal " + this->_mirror.section('/', 1) + " of " + (s ? s->name() : QString("?")) + " (read only)" + (keys.size() > 1 ? "  ← → other terminal" : ""), st(WARN, DARK), st());
+    if (!vt) return box;
+    this->_mirrorScroll = std::clamp(this->_mirrorScroll, 0, vt->scrollbackSize());
+    for (int row = 0; row < vt->rows() && row < box.height() - 2; ++row)
+        this->_canvas.vtLine(1, box.top() + 1 + row, vt->line(row, this->_mirrorScroll), box.width() - 2);
+    this->drawMirrorBar_(box, keys.size() > 1);
+    return box;
+}
+
+void xdesk::ui::tty::HostTui::drawModal_(void)
+{
+    const int w = this->_canvas.width();
+    const int h = this->_canvas.height();
+    QRect box;
+
     this->_hits.clear(); // only the modal reacts
     this->_hits.append(Hit{QRect(0, 0, w, h), [this]() {if (this->_modal == Modal::Help || this->_modal == Modal::Text) this->_modal = Modal::None;}});
     switch (this->_modal) {
-        case Modal::Help:
-            lines = {
-                "Everywhere",
-                "  1-5 / tab / click        pages",
-                "  ↑ ↓ pgup pgdn / wheel    select",
-                "  s                        start / stop sharing",
-                "  x                        dismiss the tampering banner",
-                "  q / ctrl+c               quit (sessions disconnected)",
-                "  a / t / r                accept / accept & trust / refuse a connection",
-                "Overview",
-                "  n new code   y copy the code   enter QR code of the address   c copy its link",
-                "  e / ← →   who can reach this PC (LAN, Tailscale, tunnels...)",
-                "Sessions",
-                "  v c t p      view / control / terminal / clipboard rights",
-                "  m / enter    watch the remote terminals live (read only)",
-                "  k disconnect   b ban (device + address)   K disconnect everybody",
-                "Devices",
-                "  T trust   U untrust   f forget   u unban (type unban)",
-                "Logs",
-                "  l level   c category   / search   esc clear   enter details   f follow",
-                "Settings",
-                "  ← → change   space toggle   enter edit   ctrl+s / w save   r revert",
-                "",
-                "Mouse: tabs, buttons, rows (a second click opens / changes), ◂ ▸ of a value, ✕ closes",
-                "Copy: y / c use the terminal clipboard (OSC 52); shift + drag selects text too",
-            };
-            box = QRect((w - 86) / 2, std::max(1, (h - static_cast<int>(lines.size()) - 4) / 2), std::min(86, w - 2), std::min(h - 2, static_cast<int>(lines.size()) + 4));
-            this->_canvas.box(box, "Keys", border, inside);
-            for (int i = 0; i < lines.size() && i < box.height() - 4; ++i)
-                this->_canvas.text(box.left() + 2, box.top() + 2 + i, lines[i], lines[i].startsWith(' ') || lines[i].isEmpty() ? inside : st(ACCENT, DARK, true), box.width() - 4);
-            break;
-        case Modal::Text: {
-            const bool qr = this->_modalTitle.startsWith("QR code");
-            const QStringList shown = qr ? this->_modalLines.mid(0, this->_modalLines.size() - 1) : this->_modalLines;
-            int width = static_cast<int>(this->_modalTitle.size()) + 6;
-            for (const QString& line: shown)
-                width = std::max(width, static_cast<int>(line.size()) + 4);
-            box = QRect(std::max(0, (w - width) / 2), 1, std::min(width, w), std::min(h - 2, static_cast<int>(shown.size()) + 4));
-            this->_canvas.box(box, this->_modalTitle, border, inside);
-            this->_modalScroll = std::clamp(this->_modalScroll, 0, std::max(0, static_cast<int>(shown.size()) - (box.height() - 4)));
-            for (int i = 0; i + this->_modalScroll < shown.size() && i < box.height() - 4; ++i) {
-                const QString& line = shown[i + this->_modalScroll];
-                const bool code = qr && i + this->_modalScroll < shown.size() - 4;
-                this->_canvas.text(box.left() + 2, box.top() + 2 + i, line, code ? st(QColor(Qt::white), QColor(Qt::black)) : inside, box.width() - 4);
-            }
-            if (qr && box.height() - 4 >= shown.size()) {
-                // Clickable hints of the last line
-                const QString& hint = shown.last();
-                const int row = box.top() + 1 + static_cast<int>(shown.size());
-                for (const QPair<QString, QString>& part: QList<QPair<QString, QString>>{{"tab: app / browser link", "tab"}, {"c: copy the link", "c"}, {"esc: close", "esc"}}) {
-                    const int at = static_cast<int>(hint.indexOf(part.first));
-                    const QString key = part.second;
-                    if (at >= 0) this->_hits.append(Hit{QRect(box.left() + 2 + at, row, static_cast<int>(part.first.size()), 1), [this, key]() {this->onKey_(key, key == "c" ? QByteArray("c") : QByteArray());}});
-                }
-            }
-            if (qr && box.height() - 4 < shown.size()) this->_canvas.text(box.left() + 2, box.bottom(), " terminal too small for the whole code: make it taller ", st(WARN, DARK, true), box.width() - 4);
-            break;
-        }
+        case Modal::Help:    box = this->drawHelp_();        break;
+        case Modal::Text:    box = this->drawText_();        break;
         case Modal::Input:
-        case Modal::Confirm: {
-            const bool word = this->_modal == Modal::Confirm && !this->_confirmWord.isEmpty();
-            const int width = std::min(w - 4, std::max(60, static_cast<int>(this->_modalTitle.size()) + 6));
-            box = QRect((w - width) / 2, h / 2 - 3, width, 6);
-            this->_canvas.box(box, this->_modal == Modal::Input ? "Edit" : "Confirm", border, inside);
-            this->_canvas.text(box.left() + 2, box.top() + 2, this->_modalTitle, st(QColor(), DARK, true), box.width() - 4);
-            if (this->_modal == Modal::Input || word) {
-                const QString prompt = word ? "type " + this->_confirmWord + ": " : "> ";
-                const int x = this->_canvas.text(box.left() + 2, box.top() + 3, prompt, st(MUTED, DARK));
-                const int end = this->_canvas.text(x, box.top() + 3, this->_input.right(box.width() - 6 - static_cast<int>(prompt.size())), st(ACCENT, DARK, true));
-                this->_canvas.text(end, box.top() + 3, "█", st(ACCENT, DARK));
-                const int ok = this->_canvas.text(box.left() + 2, box.bottom(), " enter confirm ", st(DARK, ACCENT, true));
-                const int cancel = this->_canvas.text(ok + 1, box.bottom(), " esc cancel ", st(DARK, MUTED, true));
-                this->_hits.append(Hit{QRect(box.left() + 2, box.bottom(), ok - box.left() - 2, 1), [this]() {this->onKey_("enter", "\r");}});
-                this->_hits.append(Hit{QRect(ok + 1, box.bottom(), cancel - ok - 1, 1), [this]() {this->onKey_("esc", "\x1b");}});
-            } else {
-                const int yes = this->_canvas.text(box.left() + 2, box.top() + 3, " y  Yes ", st(DARK, ACCENT, true));
-                const int no = this->_canvas.text(yes + 2, box.top() + 3, " n  No ", st(DARK, MUTED, true));
-                this->_hits.append(Hit{QRect(box.left() + 2, box.top() + 3, yes - box.left() - 2, 1), [this]() {this->onKey_("y", "y");}});
-                this->_hits.append(Hit{QRect(yes + 2, box.top() + 3, no - yes - 2, 1), [this]() {this->onKey_("n", "n");}});
-            }
-            break;
-        }
-        case Modal::Mirror: {
-            const gui::VtScreen* vt = this->_mirrors.value(this->_mirror);
-            const QStringList keys = this->mirrorsOf_(this->_mirror.section('/', 0, 0));
-            const host::Session* s = this->_host.session(this->_mirror.section('/', 0, 0));
-            box = QRect(0, 1, w, h - 1);
-            this->_canvas.box(box, "Terminal " + this->_mirror.section('/', 1) + " of " + (s ? s->name() : QString("?")) + " (read only)" + (keys.size() > 1 ? "  ← → other terminal" : ""), st(WARN, DARK), st());
-            if (!vt) break;
-            this->_mirrorScroll = std::clamp(this->_mirrorScroll, 0, vt->scrollbackSize());
-            for (int row = 0; row < vt->rows() && row < box.height() - 2; ++row)
-                this->_canvas.vtLine(1, box.top() + 1 + row, vt->line(row, this->_mirrorScroll), box.width() - 2);
-            {
-                int x = this->_canvas.text(2, box.bottom(), " esc close ", st(DARK, MUTED, true));
-                this->_hits.append(Hit{QRect(2, box.bottom(), x - 2, 1), [this]() {this->onKey_("esc", "\x1b");}});
-                if (keys.size() > 1) {
-                    const int prev = x + 1;
-                    x = this->_canvas.text(prev, box.bottom(), " ◂ ", st(DARK, MUTED, true));
-                    this->_hits.append(Hit{QRect(prev, box.bottom(), x - prev, 1), [this]() {this->onKey_("left", QByteArray());}});
-                    const int next = x + 1;
-                    x = this->_canvas.text(next, box.bottom(), " ▸ ", st(DARK, MUTED, true));
-                    this->_hits.append(Hit{QRect(next, box.bottom(), x - next, 1), [this]() {this->onKey_("right", QByteArray());}});
-                }
-                this->_canvas.text(x + 1, box.bottom(), " wheel / ↑ ↓ pgup pgdn scroll" + (this->_mirrorScroll ? " · " + QString::number(this->_mirrorScroll) + " lines up (end: bottom)" : QString()) + " ", st(MUTED, DARK), box.width() - x - 3);
-            }
-            break;
-        }
+        case Modal::Confirm: box = this->drawPrompt_();      break;
+        case Modal::Mirror:  box = this->drawMirrorModal_(); break;
         case Modal::None: break;
     }
     if (box.width() > 8 && this->_modal != Modal::None) {

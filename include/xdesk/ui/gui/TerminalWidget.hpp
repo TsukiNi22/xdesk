@@ -78,7 +78,6 @@ class TerminalWidget: public QWidget {
     public:
         // ---------- Pre-Function -------- //
         void setReadOnly(const bool read_only);
-        void setGridSize(const int cols, const int rows); // mirror: size of the remote terminal
         void copySelection(void);
         void paste(void);
         _cold _nodiscard static QByteArray keyToBytes(const QKeyEvent* event, const bool app_cursor); // escape sequence of a key

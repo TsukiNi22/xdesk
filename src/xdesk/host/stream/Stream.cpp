@@ -207,16 +207,11 @@ void xdesk::host::Stream::setVideoCodec(const QString& prefer, const bool hardwa
     }
 }
 
-void xdesk::host::Stream::tick_(void)
+// Who can take a frame now (pacing + frames in flight), and how much the path holds each one back
+bool xdesk::host::Stream::pace_(const qint64 now)
 {
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    QHash<int, QImage> scaled; // scale (per mille) -> frame
-    QImage frame;
     bool anyReady = false;
 
-    if (!this->_capture || this->_clients.isEmpty()) return;
-
-    // Who can take a frame now (pacing + frames in flight), and how much the path holds each one back
     for (QHash<QString, StreamClient>::iterator it = this->_clients.begin(); it != this->_clients.end(); ++it) {
         StreamClient& client = it.value();
         const bool due = !client.paused && now - client.lastFrame >= 1000 / std::max(1, client.fps);
@@ -231,7 +226,114 @@ void xdesk::host::Stream::tick_(void)
         client.blocked = 0;
         client.second = now;
     }
-    if (!anyReady) return;
+    return anyReady;
+}
+
+// The encoder of the bench that gives this link the most frames, while the link is the bottleneck (its bandwidth is then measured)
+void xdesk::host::Stream::chooseEncoder_(StreamClient& client, const int height, const bool linkBound, const qint64 now)
+{
+    if (this->_prefer != "auto" || client.codecs == 0 || !linkBound || now - client.chosenAt < CHOICE_EVERY) return;
+    if (client.flow.queue() < FLOW_QUEUE_LOW && client.flow.ceiling() >= 100) return;
+    const double mbits = client.flow.bandwidth() * 8.0 / 1000.0;
+    client.chosenAt = now;
+    if (mbits > 0.0 && (client.chosenMbits <= 0.0 || std::abs(mbits / client.chosenMbits - 1.0) > 0.3)) {
+        const QString name = bench_best_encoder(height, mbits, client.flow.minRtt(), client.codecs);
+        client.chosenMbits = mbits;
+        if (!name.isEmpty() && name != client.chosen) {
+            client.chosen = name;
+            client.encoder.setCodecs(client.codecs, name, this->_hardware);
+        }
+    }
+}
+
+// Still tiles sent again sharper, only with the room the link has (no queue): what moves is never held back by them
+void xdesk::host::Stream::fitLink_(StreamClient& client, const qint64 interval) const
+{
+    const bool calm = client.flow.queue() < FLOW_QUEUE_LOW;
+    const double bandwidth = client.flow.bandwidth(); // bytes per ms
+    const int refine = calm && client.flow.ceiling() >= 100 ? std::min(95, std::max(90, client.quality + REFINE_STEP)) : 0;
+    const qsizetype budget = !calm ? 0 : (bandwidth > 0.0 ? std::max<qsizetype>(REFINE_MIN_BYTES, static_cast<qsizetype>(bandwidth * interval * REFINE_SHARE)) : REFINE_START_BYTES);
+    client.encoder.setRefine(refine, budget);
+    // What the link carries per frame (a larger update is sent lighter at once), and the video sized for the link
+    // once it is the bottleneck (CBR at the measured bandwidth, like the rate control of Chrome Remote Desktop)
+    const bool bottleneck = client.flow.queue() >= FLOW_QUEUE_LOW || client.flow.ceiling() < 100;
+    client.encoder.setLink(bandwidth > 0.0 ? static_cast<qsizetype>(bandwidth * interval) : 0, bottleneck && bandwidth > 0.0 ? static_cast<int>(std::min(2.0e9, bandwidth * 8000.0 * VIDEO_LINK_SHARE)) : 0);
+}
+
+// What the encoder of a client may use this frame, from the state of its link
+void xdesk::host::Stream::tune_(StreamClient& client, const int height, const qint64 interval, const qint64 now)
+{
+    // Lossless palette tiles (text, ui) and H.264 for the large moves: far fewer bytes for more cpu, so only while the link is the bottleneck
+    const bool linkBound = client.flow.minRtt() > PALETTE_RTT || client.flow.queue() >= FLOW_QUEUE_LOW || client.flow.ceiling() < 100;
+    client.encoder.setPalette(client.palette && linkBound);
+    // Copy tiles (scroll) and video frames only while the frames keep their order and every frame of the other paths arrived
+    if (client.settling && client.flow.queue() == 0) client.settling = false;
+    client.encoder.setCopy(client.copy && client.ordered && !client.settling);
+    this->chooseEncoder_(client, height, linkBound, now);
+    client.encoder.setVideo(client.codecs != 0 && this->_video && linkBound && client.ordered && !client.settling);
+    this->fitLink_(client, interval);
+}
+
+// One frame for a ready client: its scale, then its own dirty tiles
+void xdesk::host::Stream::serve_(const QString& session, StreamClient& client, const QImage& frame, QHash<int, QImage>& scaled, const qint64 now)
+{
+    const double cap = this->_maxHeight > 0 && frame.height() > this->_maxHeight ? static_cast<double>(this->_maxHeight) / frame.height() : 1.0;
+    const double asked = std::min(client.scale, cap);
+    const double floor = std::min(1.0, AUTO_MIN_HEIGHT / std::max(1.0, frame.height() * asked)); // the automatic resolution keeps the text readable
+    const double effective = asked * std::max(client.flow.scale(), floor); // automatic resolution: lowered while the link cannot follow
+    const int key = static_cast<int>(std::lround(effective * 1000));
+
+    const qint64 interval = 1000 / std::max(1, client.fps);
+    if (client.paused || !client.flow.canSend(client.fps) || now - client.lastFrame < interval) return;
+
+    // Another size: a complete frame, and the host maps the input with the new scale
+    if (std::abs(client.effective - effective) > 0.0005) {
+        if (client.effective > 0.0) client.encoder.reset();
+        client.effective = effective;
+        client.idle = 0;
+        emit this->scaled(session, effective);
+    }
+    if (client.idle == frame.cacheKey() && !client.encoder.pending()) return; // the same capture as the last empty encode: no scaling, no hashing (unless tiles wait to be sent sharper)
+    if (!scaled.contains(key))
+        scaled.insert(key, key >= 1000 ? frame : frame.scaled(std::max(1, static_cast<int>(frame.width() * effective)), std::max(1, static_cast<int>(frame.height() * effective)), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    client.lastFrame = now - client.lastFrame < interval * 2 ? client.lastFrame + interval : now; // on the slots of the rate (the 4 ms tick would make 30 fps 27)
+    this->tune_(client, static_cast<int>(frame.height() * effective), interval, now);
+    const QByteArray message = client.encoder.encode(scaled.value(key), client.flow.quality(client.quality));
+    if (client.encoder.videoEncoder() != client.videoName && !client.encoder.videoEncoder().isEmpty()) {
+        client.videoName = client.encoder.videoEncoder();
+        emit this->encoder(session, client.videoName);
+    }
+    client.idle = message.isEmpty() && !client.encoder.pending() ? frame.cacheKey() : 0;
+    if (message.isEmpty()) return;
+    client.flow.sent(client.encoder.lastId(), message.size(), now);
+    emit this->frame(session, message);
+}
+
+void xdesk::host::Stream::sendCursor_(void)
+{
+    // Cursor (screen coordinates, scaled by the host per session)
+    const QPoint cursor = this->_capture->cursor();
+    if (cursor != this->_cursor) {
+        this->_cursor = cursor;
+        emit this->cursor(cursor);
+    }
+    QImage shape;
+    QPoint hotspot;
+    const quint32 serial = this->_capture->cursorShape(shape, hotspot);
+    if (serial != 0 && serial != this->_shapeSerial && !shape.isNull()) {
+        this->_shapeSerial = serial;
+        emit this->cursorShape(shape, hotspot);
+    }
+}
+
+void xdesk::host::Stream::tick_(void)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    QHash<int, QImage> scaled; // scale (per mille) -> frame
+    QImage frame;
+
+    if (!this->_capture || this->_clients.isEmpty()) return;
+    if (!this->pace_(now)) return;
     frame = this->_capture->grab();
     if (frame.isNull()) return;
 
@@ -246,83 +348,7 @@ void xdesk::host::Stream::tick_(void)
     }
 
     // Encode for every ready client (its own dirty tiles)
-    for (QHash<QString, StreamClient>::iterator it = this->_clients.begin(); it != this->_clients.end(); ++it) {
-        StreamClient& client = it.value();
-        const double cap = this->_maxHeight > 0 && frame.height() > this->_maxHeight ? static_cast<double>(this->_maxHeight) / frame.height() : 1.0;
-        const double asked = std::min(client.scale, cap);
-        const double floor = std::min(1.0, AUTO_MIN_HEIGHT / std::max(1.0, frame.height() * asked)); // the automatic resolution keeps the text readable
-        const double effective = asked * std::max(client.flow.scale(), floor); // automatic resolution: lowered while the link cannot follow
-        const int key = static_cast<int>(std::lround(effective * 1000));
-        QByteArray message;
-
-        const qint64 interval = 1000 / std::max(1, client.fps);
-        if (client.paused || !client.flow.canSend(client.fps) || now - client.lastFrame < interval) continue;
-
-        // Another size: a complete frame, and the host maps the input with the new scale
-        if (std::abs(client.effective - effective) > 0.0005) {
-            if (client.effective > 0.0) client.encoder.reset();
-            client.effective = effective;
-            client.idle = 0;
-            emit this->scaled(it.key(), effective);
-        }
-        if (client.idle == frame.cacheKey() && !client.encoder.pending()) continue; // the same capture as the last empty encode: no scaling, no hashing (unless tiles wait to be sent sharper)
-        if (!scaled.contains(key))
-            scaled.insert(key, key >= 1000 ? frame : frame.scaled(std::max(1, static_cast<int>(frame.width() * effective)), std::max(1, static_cast<int>(frame.height() * effective)), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-        client.lastFrame = now - client.lastFrame < interval * 2 ? client.lastFrame + interval : now; // on the slots of the rate (the 4 ms tick would make 30 fps 27)
-        // Lossless palette tiles (text, ui) and H.264 for the large moves: far fewer bytes for more cpu, so only while the link is the bottleneck
-        const bool linkBound = client.flow.minRtt() > PALETTE_RTT || client.flow.queue() >= FLOW_QUEUE_LOW || client.flow.ceiling() < 100;
-        client.encoder.setPalette(client.palette && linkBound);
-        // Copy tiles (scroll) and video frames only while the frames keep their order and every frame of the other paths arrived
-        if (client.settling && client.flow.queue() == 0) client.settling = false;
-        client.encoder.setCopy(client.copy && client.ordered && !client.settling);
-        // The encoder of the bench that gives this link the most frames, while the link is the bottleneck (its bandwidth is then measured)
-        if (this->_prefer == "auto" && client.codecs != 0 && linkBound && now - client.chosenAt >= CHOICE_EVERY && (client.flow.queue() >= FLOW_QUEUE_LOW || client.flow.ceiling() < 100)) {
-            const double mbits = client.flow.bandwidth() * 8.0 / 1000.0;
-            client.chosenAt = now;
-            if (mbits > 0.0 && (client.chosenMbits <= 0.0 || std::abs(mbits / client.chosenMbits - 1.0) > 0.3)) {
-                const QString name = bench_best_encoder(static_cast<int>(frame.height() * effective), mbits, client.flow.minRtt(), client.codecs);
-                client.chosenMbits = mbits;
-                if (!name.isEmpty() && name != client.chosen) {
-                    client.chosen = name;
-                    client.encoder.setCodecs(client.codecs, name, this->_hardware);
-                }
-            }
-        }
-        client.encoder.setVideo(client.codecs != 0 && this->_video && linkBound && client.ordered && !client.settling);
-        // Still tiles sent again sharper, only with the room the link has (no queue): what moves is never held back by them
-        {
-            const bool calm = client.flow.queue() < FLOW_QUEUE_LOW;
-            const double bandwidth = client.flow.bandwidth(); // bytes per ms
-            const int refine = calm && client.flow.ceiling() >= 100 ? std::min(95, std::max(90, client.quality + REFINE_STEP)) : 0;
-            const qsizetype budget = !calm ? 0 : (bandwidth > 0.0 ? std::max<qsizetype>(REFINE_MIN_BYTES, static_cast<qsizetype>(bandwidth * interval * REFINE_SHARE)) : REFINE_START_BYTES);
-            client.encoder.setRefine(refine, budget);
-            // What the link carries per frame (a larger update is sent lighter at once), and the video sized for the link
-            // once it is the bottleneck (CBR at the measured bandwidth, like the rate control of Chrome Remote Desktop)
-            const bool bottleneck = client.flow.queue() >= FLOW_QUEUE_LOW || client.flow.ceiling() < 100;
-            client.encoder.setLink(bandwidth > 0.0 ? static_cast<qsizetype>(bandwidth * interval) : 0, bottleneck && bandwidth > 0.0 ? static_cast<int>(std::min(2.0e9, bandwidth * 8000.0 * VIDEO_LINK_SHARE)) : 0);
-        }
-        message = client.encoder.encode(scaled.value(key), client.flow.quality(client.quality));
-        if (client.encoder.videoEncoder() != client.videoName && !client.encoder.videoEncoder().isEmpty()) {
-            client.videoName = client.encoder.videoEncoder();
-            emit this->encoder(it.key(), client.videoName);
-        }
-        client.idle = message.isEmpty() && !client.encoder.pending() ? frame.cacheKey() : 0;
-        if (message.isEmpty()) continue;
-        client.flow.sent(client.encoder.lastId(), message.size(), now);
-        emit this->frame(it.key(), message);
-    }
-
-    // Cursor (screen coordinates, scaled by the host per session)
-    const QPoint cursor = this->_capture->cursor();
-    if (cursor != this->_cursor) {
-        this->_cursor = cursor;
-        emit this->cursor(cursor);
-    }
-    QImage shape;
-    QPoint hotspot;
-    const quint32 serial = this->_capture->cursorShape(shape, hotspot);
-    if (serial != 0 && serial != this->_shapeSerial && !shape.isNull()) {
-        this->_shapeSerial = serial;
-        emit this->cursorShape(shape, hotspot);
-    }
+    for (QHash<QString, StreamClient>::iterator it = this->_clients.begin(); it != this->_clients.end(); ++it)
+        this->serve_(it.key(), it.value(), frame, scaled, now);
+    this->sendCursor_();
 }

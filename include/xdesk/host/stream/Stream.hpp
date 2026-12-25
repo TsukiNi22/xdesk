@@ -93,6 +93,12 @@ class Stream: public QObject {
 
         // ---------- Pre-Function -------- //
         void tick_(void);
+        _hot _nodiscard bool pace_(const qint64 now); // false = no client can take a frame now (pressure signals sent)
+        _hot void serve_(const QString& session, StreamClient& client, const QImage& frame, QHash<int, QImage>& scaled, const qint64 now); // frame of one client, scaled = frames shared by scale
+        _hot void tune_(StreamClient& client, const int height, const qint64 interval, const qint64 now); // encoder options from the state of its link (height = its frame)
+        void chooseEncoder_(StreamClient& client, const int height, const bool linkBound, const qint64 now); // video encoder from the bench
+        _hot void fitLink_(StreamClient& client, const qint64 interval) const; // refine budget and video bitrate of the link
+        _hot void sendCursor_(void); // position and shape when they change
         void openCapture_(void); // first viewer: the capture starts only now (the Wayland portal asks the user here)
         void openIfWatched_(void); // the capture opened when a client looks at the screen (not paused)
         void closeCapture_(void); // no viewer anymore: the screen is released

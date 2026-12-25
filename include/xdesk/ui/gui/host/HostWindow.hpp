@@ -34,6 +34,7 @@ File Description:
     #include <QTableWidget>                        // QTableWidget
     #include <QProgressBar>                        // QProgressBar
     #include <QScrollArea>                         // QScrollArea
+    #include <QFormLayout>                         // QFormLayout
     #include <QJsonObject>                         // QJsonObject
     #include <QListWidget>                         // QListWidget
     #include <QMainWindow>                         // QMainWindow
@@ -161,6 +162,17 @@ class HostWindow: public QMainWindow {
         _nodiscard QWidget* buildLogs_(void);
         _nodiscard QWidget* buildSettings_(void);
         void buildTray_(void);
+        void buildSidebar_(QWidget* sidebar); // brand, pages, theme, sharing switch
+        void buildTamperBanner_(QWidget* main); // hidden until a tamper
+        void buildFocusBanner_(QWidget* main); // hidden until a focus request
+        void connectHost_(void); // host signals -> panel
+        void fillCodeCard_(QWidget* codeBody);
+        void fillStatusCard_(QWidget* statusBody);
+        _nodiscard QFrame* buildEndpointsCard_(void);
+        void fillNetworkForm_(QFormLayout* form);
+        void fillStreamForm_(QFormLayout* form);
+        void fillAccessForm_(QFormLayout* form);
+        void drawQr_(const net::Endpoint& e, const bool app, const bool numeric, QLabel* image, QLabel* link, QLabel* hint); // link of an address + the code, numeric = its ip
         void refreshOverview_(void);
         void refreshEndpoints_(void);
         void refreshShare_(void); // button, pill, tray

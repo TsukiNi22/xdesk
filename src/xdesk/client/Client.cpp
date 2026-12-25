@@ -30,7 +30,6 @@ File Description:
 #include <QJsonDocument>
 #include <QImageReader>
 #include <QJsonArray>
-#include <functional>
 #include <QHostInfo>
 #include <QDateTime>
 #include <QSaveFile>
@@ -381,6 +380,129 @@ void xdesk::client::Client::decodeVideo_(const QByteArray& data, const bool udp)
     emit this->frameUpdated(this->_canvas.rect());
 }
 
+QList<QRect> xdesk::client::Client::newerAreas_(const std::uint32_t id, const QRect& area)
+{
+    const QRect r = area.intersected(this->_canvas.rect());
+    QList<QRect> kept;
+
+    for (int y = r.top() / XDESK_TILE_SIZE * XDESK_TILE_SIZE; y <= r.bottom(); y += XDESK_TILE_SIZE)
+        for (int x = r.left() / XDESK_TILE_SIZE * XDESK_TILE_SIZE; x <= r.right(); x += XDESK_TILE_SIZE) {
+            std::uint32_t& from = this->_tiles[(y / XDESK_TILE_SIZE) * this->_tileColumns + x / XDESK_TILE_SIZE];
+            if (from != 0 && static_cast<std::int32_t>(id - from) < 0) continue;
+            from = id;
+            kept.append(QRect(x, y, XDESK_TILE_SIZE, XDESK_TILE_SIZE).intersected(r));
+        }
+    return kept;
+}
+
+void xdesk::client::Client::pasteCopies_(const std::uint32_t id, QList<QPair<QRect, QImage>>& copies)
+{
+    for (const QPair<QRect, QImage>& copy: copies)
+        for (const QRect& area: this->newerAreas_(id, copy.first))
+            for (int y = area.top(); y <= area.bottom(); ++y)
+                std::memcpy(this->_canvas.scanLine(y) + static_cast<qsizetype>(area.left()) * 4, copy.second.constScanLine(y - copy.first.top()) + static_cast<qsizetype>(area.left() - copy.first.left()) * 4, static_cast<std::size_t>(area.width()) * 4);
+    copies.clear();
+}
+
+bool xdesk::client::Client::readCopyTile_(net::ByteReader& r, const QRect& tile, QList<QPair<QRect, QImage>>& copies) const
+{
+    const int sx = r.u16();
+    const int sy = r.u16();
+    const QRect source(sx, sy, tile.width(), tile.height());
+    const QRect bounds = this->_canvas.rect();
+
+    if (!r.ok() || !bounds.contains(source) || !bounds.contains(tile)) return false;
+    copies.append({tile, this->_canvas.copy(source)});
+    return true;
+}
+
+// Lossless palette tile: colors, then one index per pixel (zlib)
+bool xdesk::client::Client::drawPaletteTile_(net::ByteReader& r, const std::uint32_t id, const QRect& tile)
+{
+    const int colors = r.u8();
+    QRgb palette[256] = {};
+
+    for (int c = 0; c < colors; ++c) {
+        const int red = r.u8();
+        const int green = r.u8();
+        const int blue = r.u8();
+        palette[c] = qRgb(red, green, blue);
+    }
+    const QByteArray packed = r.bytes(static_cast<qsizetype>(r.u32()));
+    const qsizetype pixels = static_cast<qsizetype>(tile.width()) * tile.height();
+    QByteArray sized(4, Qt::Uninitialized);
+    sized[0] = static_cast<char>((pixels >> 24) & 0xFF);
+    sized[1] = static_cast<char>((pixels >> 16) & 0xFF);
+    sized[2] = static_cast<char>((pixels >> 8) & 0xFF);
+    sized[3] = static_cast<char>(pixels & 0xFF);
+    const QByteArray indices = qUncompress(sized + packed);
+    if (indices.size() != pixels || !r.ok()) return false;
+    for (const QRect& area: this->newerAreas_(id, tile))
+        for (int y = area.top(); y <= area.bottom(); ++y) {
+            QRgb* line = reinterpret_cast<QRgb*>(this->_canvas.scanLine(y));
+            const uchar* source = reinterpret_cast<const uchar*>(indices.constData()) + static_cast<qsizetype>(y - tile.top()) * tile.width() + (area.left() - tile.left());
+            for (int x = 0; x < area.width(); ++x)
+                line[area.left() + x] = palette[source[x]];
+        }
+    return true;
+}
+
+void xdesk::client::Client::drawSolidTile_(net::ByteReader& r, const std::uint32_t id, const QRect& tile)
+{
+    const int red = r.u8();
+    const int green = r.u8();
+    const int blue = r.u8();
+    const QRgb color = qRgb(red, green, blue);
+
+    for (const QRect& area: this->newerAreas_(id, tile))
+        for (int y = area.top(); y <= area.bottom(); ++y)
+            std::fill_n(reinterpret_cast<QRgb*>(this->_canvas.scanLine(y)) + area.left(), area.width(), color);
+}
+
+// Solid tiles at once, the jpeg ones queued to be decoded in parallel (the tiles of a frame never overlap)
+void xdesk::client::Client::drawTiles_(net::ByteReader& r, const std::uint32_t id, const int count, QList<QPair<QRect, QByteArray>>& jpegs, QList<QList<QRect>>& keep, QRect& dirty)
+{
+    // Copy tiles (scroll, first of the frame): their pixels taken before any tile of this frame is drawn
+    QList<QPair<QRect, QImage>> copies; // destination, its pixels
+
+    for (int i = 0; i < count && r.ok(); ++i) {
+        const QRect tile(r.u16(), r.u16(), r.u16(), r.u16());
+        const std::uint8_t encoding = r.u8();
+        if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Copy)) {
+            if (!this->readCopyTile_(r, tile, copies)) break; // a broken tile: the frame stops here
+            dirty = dirty.united(tile);
+            continue;
+        }
+        this->pasteCopies_(id, copies);
+        if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Jpeg)) {
+            jpegs.append({tile, r.bytes(static_cast<qsizetype>(r.u32()))});
+            keep.append(this->newerAreas_(id, tile));
+        } else if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Palette)) {
+            if (!this->drawPaletteTile_(r, id, tile)) break; // a broken tile: the frame stops here
+        } else if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Solid)) this->drawSolidTile_(r, id, tile);
+        else break;
+        dirty = dirty.united(tile);
+    }
+    this->pasteCopies_(id, copies);
+}
+
+void xdesk::client::Client::drawJpegs_(const QList<QPair<QRect, QByteArray>>& jpegs, const QList<QList<QRect>>& keep)
+{
+    uchar* bits = this->_canvas.bits(); // detached here, before the threads write their own rectangles
+    const qsizetype stride = this->_canvas.bytesPerLine();
+
+    platform::parallel_for(static_cast<int>(jpegs.size()), [&jpegs, &keep, bits, stride](const int i) {
+        const QImage image = keep[i].isEmpty() ? QImage() : platform::FrameEncoder::decodeJpeg(jpegs[i].second);
+        const QPoint origin = jpegs[i].first.topLeft();
+        if (image.isNull()) return;
+        for (const QRect& tile: keep[i]) {
+            const QRect area = tile.intersected(QRect(origin, image.size()));
+            for (int y = 0; y < area.height(); ++y)
+                std::memcpy(bits + (area.top() + y) * stride + area.left() * 4, image.constScanLine(area.top() - origin.y() + y) + (area.left() - origin.x()) * 4, static_cast<std::size_t>(area.width()) * 4);
+        }
+    });
+}
+
 void xdesk::client::Client::decodeFrame_(const QByteArray& data, const bool udp)
 {
     net::ByteReader r(data);
@@ -389,6 +511,7 @@ void xdesk::client::Client::decodeFrame_(const QByteArray& data, const bool udp)
     const int height = r.u16();
     const int count = r.u16();
     QList<QPair<QRect, QByteArray>> jpegs;
+    QList<QList<QRect>> keep; // per jpeg: its tiles to draw (not covered by a newer frame)
     QRect dirty;
 
     if (!r.ok() || width == 0 || height == 0) return;
@@ -402,100 +525,8 @@ void xdesk::client::Client::decodeFrame_(const QByteArray& data, const bool udp)
         this->fitCanvas_(width, height);
         dirty = this->_canvas.rect();
     }
-
-    // Tiles of this frame not covered yet by a newer one (udp frames complete in any order), marked as from this frame
-    const QRect bounds = this->_canvas.rect();
-    const std::function<QList<QRect>(const QRect&)> newer = [this, id, bounds](const QRect& area) {
-        QList<QRect> kept;
-        const QRect r = area.intersected(bounds);
-        for (int y = r.top() / XDESK_TILE_SIZE * XDESK_TILE_SIZE; y <= r.bottom(); y += XDESK_TILE_SIZE)
-            for (int x = r.left() / XDESK_TILE_SIZE * XDESK_TILE_SIZE; x <= r.right(); x += XDESK_TILE_SIZE) {
-                std::uint32_t& from = this->_tiles[(y / XDESK_TILE_SIZE) * this->_tileColumns + x / XDESK_TILE_SIZE];
-                if (from != 0 && static_cast<std::int32_t>(id - from) < 0) continue;
-                from = id;
-                kept.append(QRect(x, y, XDESK_TILE_SIZE, XDESK_TILE_SIZE).intersected(r));
-            }
-        return kept;
-    };
-
-    // Copy tiles (scroll, first of the frame): their pixels taken before any tile of this frame is drawn
-    QList<QPair<QRect, QImage>> copies; // destination, its pixels
-    const std::function<void(void)> flush = [this, &copies, &newer](void) {
-        for (const QPair<QRect, QImage>& copy: copies)
-            for (const QRect& area: newer(copy.first))
-                for (int y = area.top(); y <= area.bottom(); ++y)
-                    std::memcpy(this->_canvas.scanLine(y) + static_cast<qsizetype>(area.left()) * 4, copy.second.constScanLine(y - copy.first.top()) + static_cast<qsizetype>(area.left() - copy.first.left()) * 4, static_cast<std::size_t>(area.width()) * 4);
-        copies.clear();
-    };
-
-    // Solid tiles at once, the jpeg ones decoded in parallel (the tiles of a frame never overlap)
-    QList<QList<QRect>> keep; // per jpeg: its tiles to draw
-    for (int i = 0; i < count && r.ok(); ++i) {
-        const QRect tile(r.u16(), r.u16(), r.u16(), r.u16());
-        const std::uint8_t encoding = r.u8();
-        if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Copy)) {
-            const int sx = r.u16();
-            const int sy = r.u16();
-            const QRect source(sx, sy, tile.width(), tile.height());
-            if (!r.ok() || !bounds.contains(source) || !bounds.contains(tile)) break; // a broken tile: the frame stops here
-            copies.append({tile, this->_canvas.copy(source)});
-            dirty = dirty.united(tile);
-            continue;
-        }
-        flush();
-        if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Jpeg)) {
-            jpegs.append({tile, r.bytes(static_cast<qsizetype>(r.u32()))});
-            keep.append(newer(tile));
-        } else if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Palette)) {
-            // Lossless palette tile: colors, then one index per pixel (zlib)
-            const int colors = r.u8();
-            QRgb palette[256] = {};
-            for (int c = 0; c < colors; ++c) {
-                const int red = r.u8();
-                const int green = r.u8();
-                const int blue = r.u8();
-                palette[c] = qRgb(red, green, blue);
-            }
-            const QByteArray packed = r.bytes(static_cast<qsizetype>(r.u32()));
-            const qsizetype pixels = static_cast<qsizetype>(tile.width()) * tile.height();
-            QByteArray sized(4, Qt::Uninitialized);
-            sized[0] = static_cast<char>((pixels >> 24) & 0xFF);
-            sized[1] = static_cast<char>((pixels >> 16) & 0xFF);
-            sized[2] = static_cast<char>((pixels >> 8) & 0xFF);
-            sized[3] = static_cast<char>(pixels & 0xFF);
-            const QByteArray indices = qUncompress(sized + packed);
-            if (indices.size() != pixels || !r.ok()) break; // a broken tile: the frame stops here
-            for (const QRect& area: newer(tile))
-                for (int y = area.top(); y <= area.bottom(); ++y) {
-                    QRgb* line = reinterpret_cast<QRgb*>(this->_canvas.scanLine(y));
-                    const uchar* source = reinterpret_cast<const uchar*>(indices.constData()) + static_cast<qsizetype>(y - tile.top()) * tile.width() + (area.left() - tile.left());
-                    for (int x = 0; x < area.width(); ++x)
-                        line[area.left() + x] = palette[source[x]];
-                }
-        } else if (encoding == static_cast<std::uint8_t>(net::TileEncoding::Solid)) {
-            const int red = r.u8();
-            const int green = r.u8();
-            const int blue = r.u8();
-            const QRgb color = qRgb(red, green, blue);
-            for (const QRect& area: newer(tile))
-                for (int y = area.top(); y <= area.bottom(); ++y)
-                    std::fill_n(reinterpret_cast<QRgb*>(this->_canvas.scanLine(y)) + area.left(), area.width(), color);
-        } else break;
-        dirty = dirty.united(tile);
-    }
-    flush();
-    uchar* bits = this->_canvas.bits(); // detached here, before the threads write their own rectangles
-    const qsizetype stride = this->_canvas.bytesPerLine();
-    platform::parallel_for(static_cast<int>(jpegs.size()), [&jpegs, &keep, bits, stride](const int i) {
-        const QImage image = keep[i].isEmpty() ? QImage() : platform::FrameEncoder::decodeJpeg(jpegs[i].second);
-        const QPoint origin = jpegs[i].first.topLeft();
-        if (image.isNull()) return;
-        for (const QRect& tile: keep[i]) {
-            const QRect area = tile.intersected(QRect(origin, image.size()));
-            for (int y = 0; y < area.height(); ++y)
-                std::memcpy(bits + (area.top() + y) * stride + area.left() * 4, image.constScanLine(area.top() - origin.y() + y) + (area.left() - origin.x()) * 4, static_cast<std::size_t>(area.width()) * 4);
-        }
-    });
+    this->drawTiles_(r, id, count, jpegs, keep, dirty);
+    this->drawJpegs_(jpegs, keep);
     if (!dirty.isEmpty()) emit this->frameUpdated(dirty);
 }
 

@@ -132,6 +132,12 @@ class HostTui: public QObject {
         void drawFooter_(void);
         void drawModal_(void);
         void drawApproval_(void);
+        _nodiscard QRect drawHelp_(void); // modal bodies: each one returns its frame
+        _nodiscard QRect drawText_(void);
+        _nodiscard QRect drawPrompt_(void); // input or confirmation
+        _nodiscard QRect drawMirrorModal_(void);
+        void drawQrHints_(const QRect& box, const QStringList& shown);
+        void drawMirrorBar_(const QRect& box, const bool several); // several = more than one terminal (arrows)
         void onInput_(const QByteArray& data);
         void onKey_(const QString& key, const QByteArray& raw);
         void onMouse_(const Mouse& mouse);

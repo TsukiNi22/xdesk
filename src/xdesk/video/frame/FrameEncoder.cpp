@@ -253,41 +253,21 @@ QByteArray xdesk::platform::FrameEncoder::encodeVideo_(const QImage& image, cons
     return message.data();
 }
 
-QByteArray xdesk::platform::FrameEncoder::encode(const QImage& frame, const int quality)
+void xdesk::platform::FrameEncoder::resize_(const int width, const int height)
 {
-    QImage image = frame;
-    QList<QByteArray> tiles;
-    QVector<std::uint64_t> hashes;
-    QVector<int> want; // jpeg quality to send each tile with (0 = nothing to send)
-    QVector<QList<QByteArray>> rows;
-    QVector<int> offsets; // per tile: rows its content moved (copy tile), 0 = sent as itself
-    QList<QByteArray> copies;
-    int changed = 0;
-    int moved = 0;
+    this->_width = width;
+    this->_height = height;
+    this->_cols = (this->_width + XDESK_TILE_SIZE - 1) / XDESK_TILE_SIZE;
+    this->_rows = (this->_height + XDESK_TILE_SIZE - 1) / XDESK_TILE_SIZE;
+    this->_hashes = QVector<std::uint64_t>(static_cast<qsizetype>(this->_cols) * this->_rows, 0);
+    this->_quality = QVector<std::uint8_t>(static_cast<qsizetype>(this->_cols) * this->_rows, 0);
+    this->_changedAt = QVector<qint64>(static_cast<qsizetype>(this->_cols) * this->_rows, now_ms());
+}
 
-    if (image.isNull() || image.width() <= 0 || image.height() <= 0) return {};
-    if (image.width() > 0xFFFF || image.height() > 0xFFFF) return {};
-    if (image.format() != QImage::Format_RGB32 && image.format() != QImage::Format_ARGB32)
-        image = image.convertToFormat(QImage::Format_RGB32);
-
-    // Size change: everything is sent again
-    if (image.width() != this->_width || image.height() != this->_height) {
-        this->_width = image.width();
-        this->_height = image.height();
-        this->_cols = (this->_width + XDESK_TILE_SIZE - 1) / XDESK_TILE_SIZE;
-        this->_rows = (this->_height + XDESK_TILE_SIZE - 1) / XDESK_TILE_SIZE;
-        this->_hashes = QVector<std::uint64_t>(static_cast<qsizetype>(this->_cols) * this->_rows, 0);
-        this->_quality = QVector<std::uint8_t>(static_cast<qsizetype>(this->_cols) * this->_rows, 0);
-        this->_changedAt = QVector<qint64>(static_cast<qsizetype>(this->_cols) * this->_rows, now_ms());
-    }
-
+void xdesk::platform::FrameEncoder::hashTiles_(const QImage& image, QVector<std::uint64_t>& hashes) const
+{
     const unsigned char* bits = image.constBits();
     const int stride = static_cast<int>(image.bytesPerLine());
-    const qsizetype count = static_cast<qsizetype>(this->_cols) * this->_rows;
-    const int quiet = std::clamp(quality, 1, 100);
-    hashes = QVector<std::uint64_t>(count, 0);
-    want = QVector<int>(count, 0);
-    rows = QVector<QList<QByteArray>>(this->_rows);
 
     // Hash every tile (rows in parallel)
     parallel_for(this->_rows, [&](const int ty) {
@@ -297,18 +277,18 @@ QByteArray xdesk::platform::FrameEncoder::encode(const QImage& frame, const int 
             hashes[static_cast<qsizetype>(ty) * this->_cols + tx] = hash_tile(bits, stride, x, y, std::min(XDESK_TILE_SIZE, this->_width - x), std::min(XDESK_TILE_SIZE, this->_height - y));
         }
     });
+}
 
-    // Zoomed / scrolled viewer: the tiles out of its view (one tile of margin) keep what the client has, sent once shown
-    const bool full = this->fullView();
+QVector<bool> xdesk::platform::FrameEncoder::trackTiles_(QVector<std::uint64_t>& hashes, const qint64 now)
+{
+    const qsizetype count = hashes.size();
     const int viewLeft = std::max(0, static_cast<int>(this->_view.left() * this->_width) / XDESK_TILE_SIZE - 1);
     const int viewTop = std::max(0, static_cast<int>(this->_view.top() * this->_height) / XDESK_TILE_SIZE - 1);
     const int viewRight = std::min(this->_cols - 1, static_cast<int>(std::ceil(this->_view.right() * this->_width)) / XDESK_TILE_SIZE + 1);
     const int viewBottom = std::min(this->_rows - 1, static_cast<int>(std::ceil(this->_view.bottom() * this->_height)) / XDESK_TILE_SIZE + 1);
-    const qint64 now = now_ms();
     QVector<bool> shown(count, true);
-    const bool stale = this->_stale; // the client may lack the content of some tiles (copies from them would be wrong)
-    this->_stale = false;
-    if (!full) {
+
+    if (!this->fullView()) {
         for (qsizetype i = 0; i < count; ++i) {
             const int tx = static_cast<int>(i % this->_cols);
             const int ty = static_cast<int>(i / this->_cols);
@@ -320,34 +300,39 @@ QByteArray xdesk::platform::FrameEncoder::encode(const QImage& frame, const int 
     }
     for (qsizetype i = 0; i < count; ++i)
         if (hashes[i] != this->_hashes[i]) this->_changedAt[i] = now;
+    return shown;
+}
 
-    // Scroll: the tiles found higher / lower in the previous frame are copied by the client from what it has (the whole
-    // screen only, and only once the client has every tile of the previous frame: never from a tile changed out of a view)
-    offsets = QVector<int>(count, 0);
-    if (this->_copy && full && !stale && this->_previous.size() == image.size()) {
-        for (qsizetype i = 0; i < count; ++i)
-            if (hashes[i] != this->_hashes[i] && this->_hashes[i] != 0) moved++;
-        if (moved >= COPY_MIN_MOVED) this->findCopies_(image, hashes, offsets);
-        moved = 0;
-    }
-    copies = this->copyTiles_(offsets);
+int xdesk::platform::FrameEncoder::countChanged_(const QVector<std::uint64_t>& hashes, const QVector<int>& offsets, int& moved) const
+{
+    int changed = 0;
 
-    // Motion (many known tiles changed): lighter jpeg, still (almost nothing changed): the light tiles sent again sharp
-    for (qsizetype i = 0; i < count; ++i) {
+    moved = 0;
+    for (qsizetype i = 0; i < hashes.size(); ++i) {
         if (hashes[i] == this->_hashes[i] || offsets[i] != 0) continue;
         changed++;
         if (this->_hashes[i] != 0) moved++;
     }
-    // Video: a large move with no scroll found, while the link is the bottleneck: one H.264 frame of the whole screen
-    if (this->_video && full && copies.isEmpty() && moved * MOTION_SHARE > count) {
-        const QByteArray video = this->encodeVideo_(image, hashes, quiet);
-        if (!video.isEmpty()) return video;
+    return changed;
+}
+
+QList<QByteArray> xdesk::platform::FrameEncoder::scrollTiles_(const QImage& image, const QVector<std::uint64_t>& hashes, const bool whole, QVector<int>& offsets)
+{
+    int moved = 0;
+
+    if (this->_copy && whole && this->_previous.size() == image.size()) {
+        (void)this->countChanged_(hashes, offsets, moved); // no offset yet: every known tile changed
+        if (moved >= COPY_MIN_MOVED) this->findCopies_(image, hashes, offsets);
     }
-    const int motion = moved * MOTION_SHARE > count ? std::max(20, quiet * 3 / 5) : quiet;
-    const bool still = static_cast<qsizetype>(changed) * STILL_SHARE < count;
+    return this->copyTiles_(offsets);
+}
+
+QList<QPair<int, qsizetype>> xdesk::platform::FrameEncoder::planTiles_(const QVector<std::uint64_t>& hashes, const QVector<int>& offsets, const QVector<bool>& shown, const qint64 now, const int quiet, const int motion, const bool still, QVector<int>& want)
+{
     QList<QPair<int, qsizetype>> sharper; // (priority, tile): the light tiles back to the stream quality first, then the refined ones
+
     this->_pending = false;
-    for (qsizetype i = 0; i < count; ++i) {
+    for (qsizetype i = 0; i < hashes.size(); ++i) {
         if (offsets[i] != 0 || !shown[i]) continue; // copied / not shown
         if (hashes[i] != this->_hashes[i]) {want[i] = this->_hashes[i] != 0 ? motion : quiet; continue;} // a new tile (first frame, reset): sharp at once
         if (this->_quality[i] == 0) continue; // exact (solid, palette) or never sent
@@ -361,116 +346,137 @@ QByteArray xdesk::platform::FrameEncoder::encode(const QImage& frame, const int 
             else this->_pending = this->_budget != 0;
         }
     }
-    // An update the link cannot carry in LINK_FRAMES intervals is sent lighter at once (it would hold the next frames back),
-    // sent again sharp once still
-    if (this->_linkBytes > 0) {
-        double cost = 0.0;
-        for (qsizetype i = 0; i < count; ++i)
-            if (want[i] > 0) cost += jpeg_cost(this->_tileBytes, want[i]);
-        const double room = static_cast<double>(this->_linkBytes) * LINK_FRAMES;
-        if (cost > room) {
-            const int lower = static_cast<int>(std::ceil(-30.0 * std::log2(room / cost)));
-            for (qsizetype i = 0; i < count; ++i)
-                if (want[i] > 0) want[i] = std::max(std::min(want[i], LIGHT_FLOOR), want[i] - lower);
-        }
-    }
+    return sharper;
+}
 
-    // At most the budget of the link (what the flow control lets spare): the rest at the next frames
+// An update the link cannot carry in LINK_FRAMES intervals is sent lighter at once (it would hold the next frames back),
+// sent again sharp once still
+void xdesk::platform::FrameEncoder::lightenForLink_(QVector<int>& want) const
+{
+    double cost = 0.0;
+
+    if (this->_linkBytes <= 0) return;
+    for (qsizetype i = 0; i < want.size(); ++i)
+        if (want[i] > 0) cost += jpeg_cost(this->_tileBytes, want[i]);
+    const double room = static_cast<double>(this->_linkBytes) * LINK_FRAMES;
+    if (cost > room) {
+        const int lower = static_cast<int>(std::ceil(-30.0 * std::log2(room / cost)));
+        for (qsizetype i = 0; i < want.size(); ++i)
+            if (want[i] > 0) want[i] = std::max(std::min(want[i], LIGHT_FLOOR), want[i] - lower);
+    }
+}
+
+// At most the budget of the link (what the flow control lets spare): the rest at the next frames
+void xdesk::platform::FrameEncoder::addSharper_(QList<QPair<int, qsizetype>>& sharper, const int quiet, QVector<int>& want)
+{
     std::sort(sharper.begin(), sharper.end());
     const double sharperCost = jpeg_cost(this->_tileBytes, std::max(quiet, this->_refine));
     const qsizetype fits = this->_budget < 0 ? sharper.size() : std::max<qsizetype>(this->_budget > 0 ? 1 : 0, static_cast<qsizetype>(static_cast<double>(this->_budget) / sharperCost));
+
     for (qsizetype n = 0; n < sharper.size(); ++n) {
         const qsizetype i = sharper[n].second;
         if (n >= fits) {this->_pending = this->_pending || this->_budget != 0; continue;}
         want[i] = sharper[n].first >= 100 ? this->_refine : quiet;
     }
+}
 
-    // Encode each row (in parallel): solid tiles at once, runs of tiles of the same quality in one jpeg
-    QVector<double> tileBytes(this->_rows, 0.0);
-    QVector<int> tileCount(this->_rows, 0);
-    parallel_for(this->_rows, [&](const int ty) {
-        QList<QByteArray>& out = rows[ty];
-        int tx = 0;
+void xdesk::platform::FrameEncoder::encodeExactRow_(const QImage& image, const int ty, QVector<int>& want, QList<QByteArray>& out)
+{
+    const unsigned char* bits = image.constBits();
+    const int stride = static_cast<int>(image.bytesPerLine());
 
-        for (int i = 0; i < this->_cols; ++i) {
-            const qsizetype index = static_cast<qsizetype>(ty) * this->_cols + i;
-            const int x = i * XDESK_TILE_SIZE;
-            const int y = ty * XDESK_TILE_SIZE;
-            std::uint32_t color = 0;
+    for (int i = 0; i < this->_cols; ++i) {
+        const qsizetype index = static_cast<qsizetype>(ty) * this->_cols + i;
+        const int x = i * XDESK_TILE_SIZE;
+        const int y = ty * XDESK_TILE_SIZE;
+        std::uint32_t color = 0;
 
-            QByteArray palette;
+        QByteArray palette;
 
-            if (want[index] == 0) continue; // nothing to send
-            if (!solid_tile(bits, stride, x, y, std::min(XDESK_TILE_SIZE, this->_width - x), std::min(XDESK_TILE_SIZE, this->_height - y), &color)) {
-                // Text / ui: exact and lighter than a jpeg
-                if (!this->_palette || !palette_tile(bits, stride, x, y, std::min(XDESK_TILE_SIZE, this->_width - x), std::min(XDESK_TILE_SIZE, this->_height - y), &palette)) continue;
-                out.append(palette);
-                want[index] = 0;
-                this->_quality[index] = 0; // exact
-                continue;
-            }
-            net::ByteWriter tile(net::Binary::Frame, 16);
-            tile.u16(static_cast<std::uint16_t>(x)).u16(static_cast<std::uint16_t>(y));
-            tile.u16(static_cast<std::uint16_t>(std::min(XDESK_TILE_SIZE, this->_width - x))).u16(static_cast<std::uint16_t>(std::min(XDESK_TILE_SIZE, this->_height - y)));
-            tile.u8(static_cast<std::uint8_t>(net::TileEncoding::Solid));
-            tile.u8(static_cast<std::uint8_t>(color >> 16)).u8(static_cast<std::uint8_t>(color >> 8)).u8(static_cast<std::uint8_t>(color));
-            out.append(tile.data().mid(1));
+        if (want[index] == 0) continue; // nothing to send
+        if (!solid_tile(bits, stride, x, y, std::min(XDESK_TILE_SIZE, this->_width - x), std::min(XDESK_TILE_SIZE, this->_height - y), &color)) {
+            // Text / ui: exact and lighter than a jpeg
+            if (!this->_palette || !palette_tile(bits, stride, x, y, std::min(XDESK_TILE_SIZE, this->_width - x), std::min(XDESK_TILE_SIZE, this->_height - y), &palette)) continue;
+            out.append(palette);
             want[index] = 0;
             this->_quality[index] = 0; // exact
+            continue;
         }
-        while (tx < this->_cols) {
-            const qsizetype first = static_cast<qsizetype>(ty) * this->_cols + tx;
-            const int q = want[first];
-            int end = tx;
-            unsigned char* jpeg = nullptr;
-            unsigned long jpegSize = 0;
-
-            if (q == 0) {++tx; continue;}
-            while (end < this->_cols && end - tx < MAX_RUN_TILES && want[static_cast<qsizetype>(ty) * this->_cols + end] == q)
-                ++end;
-            const int x = tx * XDESK_TILE_SIZE;
-            const int y = ty * XDESK_TILE_SIZE;
-            const int w = std::min(end * XDESK_TILE_SIZE, this->_width) - x;
-            const int h = std::min(XDESK_TILE_SIZE, this->_height - y);
-            const bool sent = jpeg_encode_rect(bits, stride, x, y, w, h, q, &jpeg, &jpegSize);
-            if (sent) {
-                tileBytes[ty] += static_cast<double>(jpegSize) / std::exp2((q - 70) / 30.0); // at quality 70
-                tileCount[ty] += end - tx;
-                net::ByteWriter tile(net::Binary::Frame, jpegSize + 16);
-                tile.u16(static_cast<std::uint16_t>(x)).u16(static_cast<std::uint16_t>(y)).u16(static_cast<std::uint16_t>(w)).u16(static_cast<std::uint16_t>(h));
-                tile.u8(static_cast<std::uint8_t>(net::TileEncoding::Jpeg));
-                tile.u32(static_cast<std::uint32_t>(jpegSize));
-                tile.bytes(QByteArray(reinterpret_cast<const char*>(jpeg), static_cast<qsizetype>(jpegSize)));
-                out.append(tile.data().mid(1));
-            }
-            for (int i = tx; i < end; ++i) {
-                const qsizetype index = static_cast<qsizetype>(ty) * this->_cols + i;
-                if (sent) this->_quality[index] = static_cast<std::uint8_t>(q);
-                else hashes[index] = 0; // not sent: the next frame retries it
-            }
-            if (jpeg) std::free(jpeg);
-            tx = end;
-        }
-    });
-    this->_hashes = hashes;
-    if (this->_copy) this->_previous = image;
-    {
-        // Mean bytes of a jpeg tile at quality 70 (the budget of the sharper passes, the size of an update)
-        double bytes = 0.0;
-        int n = 0;
-        for (int ty = 0; ty < this->_rows; ++ty) {
-            bytes += tileBytes[ty];
-            n += tileCount[ty];
-        }
-        if (n > 0) this->_tileBytes = this->_tileBytes * 0.7 + bytes / n * 0.3;
+        net::ByteWriter tile(net::Binary::Frame, 16);
+        tile.u16(static_cast<std::uint16_t>(x)).u16(static_cast<std::uint16_t>(y));
+        tile.u16(static_cast<std::uint16_t>(std::min(XDESK_TILE_SIZE, this->_width - x))).u16(static_cast<std::uint16_t>(std::min(XDESK_TILE_SIZE, this->_height - y)));
+        tile.u8(static_cast<std::uint8_t>(net::TileEncoding::Solid));
+        tile.u8(static_cast<std::uint8_t>(color >> 16)).u8(static_cast<std::uint8_t>(color >> 8)).u8(static_cast<std::uint8_t>(color));
+        out.append(tile.data().mid(1));
+        want[index] = 0;
+        this->_quality[index] = 0; // exact
     }
-    tiles = copies; // first: the client copies from the frame as it was before this message
+}
+
+void xdesk::platform::FrameEncoder::encodeJpegRow_(const QImage& image, const int ty, const QVector<int>& want, QVector<std::uint64_t>& hashes, QList<QByteArray>& out, double& tileBytes, int& tileCount)
+{
+    const unsigned char* bits = image.constBits();
+    const int stride = static_cast<int>(image.bytesPerLine());
+    int tx = 0;
+
+    while (tx < this->_cols) {
+        const qsizetype first = static_cast<qsizetype>(ty) * this->_cols + tx;
+        const int q = want[first];
+        int end = tx;
+        unsigned char* jpeg = nullptr;
+        unsigned long jpegSize = 0;
+
+        if (q == 0) {++tx; continue;}
+        while (end < this->_cols && end - tx < MAX_RUN_TILES && want[static_cast<qsizetype>(ty) * this->_cols + end] == q)
+            ++end;
+        const int x = tx * XDESK_TILE_SIZE;
+        const int y = ty * XDESK_TILE_SIZE;
+        const int w = std::min(end * XDESK_TILE_SIZE, this->_width) - x;
+        const int h = std::min(XDESK_TILE_SIZE, this->_height - y);
+        const bool sent = jpeg_encode_rect(bits, stride, x, y, w, h, q, &jpeg, &jpegSize);
+        if (sent) {
+            tileBytes += static_cast<double>(jpegSize) / std::exp2((q - 70) / 30.0); // at quality 70
+            tileCount += end - tx;
+            net::ByteWriter tile(net::Binary::Frame, jpegSize + 16);
+            tile.u16(static_cast<std::uint16_t>(x)).u16(static_cast<std::uint16_t>(y)).u16(static_cast<std::uint16_t>(w)).u16(static_cast<std::uint16_t>(h));
+            tile.u8(static_cast<std::uint8_t>(net::TileEncoding::Jpeg));
+            tile.u32(static_cast<std::uint32_t>(jpegSize));
+            tile.bytes(QByteArray(reinterpret_cast<const char*>(jpeg), static_cast<qsizetype>(jpegSize)));
+            out.append(tile.data().mid(1));
+        }
+        for (int i = tx; i < end; ++i) {
+            const qsizetype index = static_cast<qsizetype>(ty) * this->_cols + i;
+            if (sent) this->_quality[index] = static_cast<std::uint8_t>(q);
+            else hashes[index] = 0; // not sent: the next frame retries it
+        }
+        if (jpeg) std::free(jpeg);
+        tx = end;
+    }
+}
+
+// Mean bytes of a jpeg tile at quality 70 (the budget of the sharper passes, the size of an update)
+void xdesk::platform::FrameEncoder::updateTileBytes_(const QVector<double>& tileBytes, const QVector<int>& tileCount)
+{
+    double bytes = 0.0;
+    int n = 0;
+
+    for (int ty = 0; ty < this->_rows; ++ty) {
+        bytes += tileBytes[ty];
+        n += tileCount[ty];
+    }
+    if (n > 0) this->_tileBytes = this->_tileBytes * 0.7 + bytes / n * 0.3;
+}
+
+QByteArray xdesk::platform::FrameEncoder::frameMessage_(const QList<QByteArray>& copies, const QVector<QList<QByteArray>>& rows)
+{
+    QList<QByteArray> tiles = copies; // first: the client copies from the frame as it was before this message
+    qsizetype total = 12;
+
     for (const QList<QByteArray>& row: rows)
         tiles.append(row);
     if (tiles.isEmpty()) return {};
 
     // Message: header + tiles (count fits: 4K = 60 x 34 tiles)
-    qsizetype total = 12;
     for (const QByteArray& tile: tiles)
         total += tile.size();
     net::ByteWriter message(net::Binary::Frame, static_cast<std::size_t>(total));
@@ -479,6 +485,64 @@ QByteArray xdesk::platform::FrameEncoder::encode(const QImage& frame, const int 
     for (const QByteArray& tile: tiles)
         message.bytes(tile);
     return message.data();
+}
+
+QByteArray xdesk::platform::FrameEncoder::encode(const QImage& frame, const int quality)
+{
+    QImage image = frame;
+    int moved = 0;
+
+    if (image.isNull() || image.width() <= 0 || image.height() <= 0) return {};
+    if (image.width() > 0xFFFF || image.height() > 0xFFFF) return {};
+    if (image.format() != QImage::Format_RGB32 && image.format() != QImage::Format_ARGB32)
+        image = image.convertToFormat(QImage::Format_RGB32);
+
+    // Size change: everything is sent again
+    if (image.width() != this->_width || image.height() != this->_height) this->resize_(image.width(), image.height());
+
+    const qsizetype count = static_cast<qsizetype>(this->_cols) * this->_rows;
+    const int quiet = std::clamp(quality, 1, 100);
+    QVector<std::uint64_t> hashes(count, 0);
+    QVector<int> want(count, 0); // jpeg quality to send each tile with (0 = nothing to send)
+    QVector<int> offsets(count, 0); // per tile: rows its content moved (copy tile), 0 = sent as itself
+    this->hashTiles_(image, hashes);
+
+    // Zoomed / scrolled viewer: the tiles out of its view (one tile of margin) keep what the client has, sent once shown
+    const bool full = this->fullView();
+    const qint64 now = now_ms();
+    const bool stale = this->_stale; // the client may lack the content of some tiles (copies from them would be wrong)
+    this->_stale = false;
+    const QVector<bool> shown = this->trackTiles_(hashes, now);
+
+    // Scroll: the tiles found higher / lower in the previous frame are copied by the client from what it has (the whole
+    // screen only, and only once the client has every tile of the previous frame: never from a tile changed out of a view)
+    const QList<QByteArray> copies = this->scrollTiles_(image, hashes, full && !stale, offsets);
+
+    // Motion (many known tiles changed): lighter jpeg, still (almost nothing changed): the light tiles sent again sharp
+    const int changed = this->countChanged_(hashes, offsets, moved);
+    // Video: a large move with no scroll found, while the link is the bottleneck: one H.264 frame of the whole screen
+    if (this->_video && full && copies.isEmpty() && moved * MOTION_SHARE > count) {
+        const QByteArray video = this->encodeVideo_(image, hashes, quiet);
+        if (!video.isEmpty()) return video;
+    }
+    const int motion = moved * MOTION_SHARE > count ? std::max(20, quiet * 3 / 5) : quiet;
+    const bool still = static_cast<qsizetype>(changed) * STILL_SHARE < count;
+    QList<QPair<int, qsizetype>> sharper = this->planTiles_(hashes, offsets, shown, now, quiet, motion, still, want);
+    this->lightenForLink_(want);
+    this->addSharper_(sharper, quiet, want);
+
+    // Encode each row (in parallel): solid tiles at once, runs of tiles of the same quality in one jpeg
+    QVector<QList<QByteArray>> rows(this->_rows);
+    QVector<double> tileBytes(this->_rows, 0.0);
+    QVector<int> tileCount(this->_rows, 0);
+    parallel_for(this->_rows, [&](const int ty) {
+        this->encodeExactRow_(image, ty, want, rows[ty]);
+        this->encodeJpegRow_(image, ty, want, hashes, rows[ty], tileBytes[ty], tileCount[ty]);
+    });
+    this->_hashes = hashes;
+    if (this->_copy) this->_previous = image;
+    this->updateTileBytes_(tileBytes, tileCount);
+    return this->frameMessage_(copies, rows);
 }
 
 QByteArray xdesk::platform::FrameEncoder::encodeJpeg(const QImage& image, const int quality)
