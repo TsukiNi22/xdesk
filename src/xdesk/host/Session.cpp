@@ -175,12 +175,12 @@ void xdesk::host::Session::deny(const QString& reason)
     this->_ws->close(1008, reason);
 }
 
-void xdesk::host::Session::kick(const QString& reason, const bool banned)
+void xdesk::host::Session::kick(const QString& reason, const bool banned, const bool again)
 {
     if (this->_state == State::Closed) return;
     this->_state = State::Closed;
     this->_kicked = true;
-    this->sendJson({{"t", "bye"}, {"reason", reason}, {"banned", banned}});
+    this->sendJson({{"t", "bye"}, {"reason", reason}, {"banned", banned}, {"again", again}});
     this->_ws->close(banned ? 1008 : 1000, reason);
 }
 

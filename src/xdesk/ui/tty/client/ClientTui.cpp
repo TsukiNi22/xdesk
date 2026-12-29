@@ -109,6 +109,19 @@ xdesk::ui::tty::ClientTui::ClientTui(QObject* parent)
         }
         this->_dirty = true;
     });
+    QObject::connect(&this->_client, &client::Client::reconnecting, this, [this](const int seconds) {
+        // The session is gone and its terminals with it
+        for (gui::VtScreen* vt: this->_vts)
+            vt->deleteLater();
+        this->_vts.clear();
+        this->_terminals.clear();
+        this->_exited.clear();
+        this->_control = false;
+        this->_tab = 0;
+        this->_view = ClientView::Status;
+        this->_status = "Connection lost: trying again in " + QString::number(seconds) + " s (ctrl+c to give up)";
+        this->_dirty = true;
+    });
     QObject::connect(&this->_client, &client::Client::closed, this, [this](const QString& reason, const bool banned) {
         const QString text = reason + (banned ? " (banned: only the person in front of the host can unban this device)" : "");
         if (this->_fromConnectPage && !banned) {

@@ -37,9 +37,10 @@ function showClosed(title, text, banned) {
 }
 
 $("reconnectBtn").addEventListener("click", connect);
-$("backBtn").addEventListener("click", () => {closeSocket(); showConnect("");});
+$("backBtn").addEventListener("click", () => {state.retry = 0; closeSocket(); showConnect("");});
 $("disconnectBtn").addEventListener("click", () => {
     setMenu(false);
+    state.retry = 0;
     closeSocket();
     showClosed(t("closedTitle"), "", false);
 });
@@ -61,5 +62,6 @@ $("connectForm").addEventListener("submit", (e) => {
         showConnect(t("codeRequired"));
         return;
     }
+    state.retry = 0; // asked by hand: an error is shown, not retried
     connect();
 });

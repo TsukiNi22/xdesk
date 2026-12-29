@@ -26,3 +26,6 @@ const MAX_ZOOM = 6; // pinch zoom of the screen
 const TILE_SIZE = 64; // XDESK_TILE_SIZE: frames may complete out of order, each tile keeps the id of the frame that drew it
 const LANE_MAX = 4; // sockets of the video at most (the main one included)
 const LANE_RETIRE = 3000; // ms a socket no longer wanted keeps its frames in flight
+const RETRY_MAX = 40; // tries after a lost connection before giving up (about ten minutes)
+const RETRY_WAIT_MAX = 15; // seconds between two of them at most
+const SILENCE_MS = 15000; // nothing from the host for this long: the link is dead

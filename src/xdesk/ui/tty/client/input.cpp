@@ -81,7 +81,11 @@ void xdesk::ui::tty::ClientTui::statusKey_(const QString& key, const QByteArray&
     }
     if (key == "ctrl+c" || key == "esc" || key == "q") {
         this->_client.disconnectFromHost();
-        if (!this->_fromConnectPage) this->finish_("Cancelled", 1);
+        if (!this->_fromConnectPage) {this->finish_("Cancelled", 1); return;}
+        // Back to the connect page (the client says nothing of a connection it was asked to drop)
+        this->_view = ClientView::Connect;
+        this->_term.setMouse(true);
+        this->_dirty = true;
     }
 }
 

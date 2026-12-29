@@ -210,6 +210,9 @@ QSslConfiguration xdesk::host::Host::tls_(void) const
 void xdesk::host::Host::stop(void)
 {
     if (!this->_running) return;
+    // Closing or restarting, not a refusal: the viewers try again by themselves
+    for (Session* session: this->sessions())
+        session->kick("The host is closing", false, true);
     this->setSharing(false);
     this->_running = false;
     this->_guard.writeMarker({});

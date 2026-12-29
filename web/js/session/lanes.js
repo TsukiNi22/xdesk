@@ -98,8 +98,11 @@ function onText(text) {
         case "challenge": onChallenge(msg); break;
         case "pending": setStatus("pending"); showWait(t("pendingTitle"), t("pendingText"), true); break;
         case "welcome": onWelcome(msg); break;
-        case "denied": state.gotBye = true; closeSocket(); showClosed(t("deniedTitle"), msg.reason || "", false); break;
-        case "bye": state.gotBye = true; closeSocket(); showClosed(msg.banned ? t("bannedTitle") : t("closedTitle"), msg.banned ? (msg.reason ? msg.reason + " - " : "") + t("bannedText") : (msg.reason || ""), !!msg.banned); break;
+        case "denied": state.retry = 0; state.gotBye = true; closeSocket(); showClosed(t("deniedTitle"), msg.reason || "", false); break;
+        case "bye":
+            // The host is closing or restarting: tried again like a lost link
+            if (msg.again && state.status === "active" && getDevice()) {state.gotBye = true; closeSocket(); restoreLines(); retryLater(); break;}
+            state.retry = 0; state.gotBye = true; closeSocket(); showClosed(msg.banned ? t("bannedTitle") : t("closedTitle"), msg.banned ? (msg.reason ? msg.reason + " - " : "") + t("bannedText") : (msg.reason || ""), !!msg.banned); break;
         case "ping": sendJson({t: "pong", ts: msg.ts}); break;
         case "pong": state.latency = Math.max(0, Math.round(performance.now() - msg.ts)); confirmLines(msg.ts); break;
         case "perms": state.perms = Object.assign(state.perms, msg.perms || {}); applyPerms(); syncClip(); break;

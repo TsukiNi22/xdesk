@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xdesk/security/Crypto.hpp"
+#include "xdesk/client/Client.hpp"
 #include "xdesk/net/WebSocket.hpp"
 #include "xdesk/host/hub/Host.hpp"
 #include "xdesk/host/Session.hpp"
@@ -362,5 +363,33 @@ TEST(HostAccess, BigClipboardTextKeepsTheSession)
     EXPECT_TRUE(wait_for([&]() {return client.pong || client.closed;}));
     EXPECT_TRUE(client.pong);
     EXPECT_FALSE(client.closed);
+    host.stop();
+}
+
+// The host restarts under a viewer: it comes back by itself, with the secret of the device and no code
+TEST(HostAccess, AViewerComesBackAfterAHostRestart)
+{
+    xdesk::host::Host host(access_config(47992, xdesk::core::Approval::Never));
+    xdesk::client::Client client;
+    xdesk::client::Options options;
+    int waits = 0;
+
+    host.start(false);
+    host.setSharing(true);
+    options.host = "127.0.0.1";
+    options.port = 47992;
+    options.code = host.code().display();
+    QObject::connect(&client, &xdesk::client::Client::fingerprintCheck, &client, [&client]() {client.acceptFingerprint(true, true);});
+    QObject::connect(&client, &xdesk::client::Client::reconnecting, &client, [&waits]() {++waits;});
+    client.connectToHost(options);
+    ASSERT_TRUE(wait_for([&]() {return client.state() == xdesk::client::State::Active;}));
+
+    host.stop();
+    ASSERT_TRUE(wait_for([&]() {return waits > 0;}));
+    host.start(false);
+    host.setSharing(true);
+    EXPECT_TRUE(wait_for([&]() {return client.state() == xdesk::client::State::Active;}));
+    client.disconnectFromHost();
+    EXPECT_EQ(client.state(), xdesk::client::State::Closed);
     host.stop();
 }

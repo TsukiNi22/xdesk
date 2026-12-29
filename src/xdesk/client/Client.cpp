@@ -63,8 +63,13 @@ xdesk::client::Client::Client(QObject* parent)
 : QObject(parent)
 {
     QObject::connect(&this->_ping, &QTimer::timeout, this, [this]() {
-        if (this->_ws) this->_ws->sendText(QString(R"({"t":"ping","ts":%1})").arg(QDateTime::currentMSecsSinceEpoch()));
+        if (!this->_ws) return;
+        // The host pings too, every second: a long silence is a dead link (sleep, network changed), not an idle screen
+        if (this->_state == State::Active && QDateTime::currentMSecsSinceEpoch() - this->_seen > SILENCE_MS && this->_ws->socket()->bytesAvailable() == 0) {this->lost_("The host does not answer"); return;}
+        this->_ws->sendText(QString(R"({"t":"ping","ts":%1})").arg(QDateTime::currentMSecsSinceEpoch()));
     });
+    this->_retry.setSingleShot(true);
+    QObject::connect(&this->_retry, &QTimer::timeout, this, &Client::dial_);
     QObject::connect(&this->_udp, &UdpLink::frame, this, [this](const QByteArray& message) {
         if (this->_state != State::Active || message.isEmpty()) return;
         if (static_cast<std::uint8_t>(message[0]) == static_cast<std::uint8_t>(net::Binary::Video)) this->decodeVideo_(message, true);
@@ -93,37 +98,74 @@ void xdesk::client::Client::setState_(const State state)
 
 void xdesk::client::Client::connectToHost(const Options& options)
 {
-    QSslConfiguration tls = QSslConfiguration::defaultConfiguration();
-
     this->disconnectFromHost();
-    this->_openTerminals.clear(); // a new session: terminal 1 first
     this->_options = options;
     if (this->_options.name.isEmpty()) this->_options.name = QHostInfo::localHostName() + " - " + QSysInfo::prettyProductName();
+    this->dial_();
+}
+
+void xdesk::client::Client::dial_(void)
+{
+    QSslConfiguration tls = QSslConfiguration::defaultConfiguration();
+
+    this->_openTerminals.clear(); // a new session: terminal 1 first
     security::configure_tls(tls, true); // native to native: post-quantum key exchange only
     tls.setSslOption(QSsl::SslOptionDisableServerNameIndication, true); // no SNI: the pinned certificate, even on the tailnet name (the browsers asking it get the tailscale one)
     this->setState_(State::Connecting);
-    this->_ws = net::WebSocket::connectTo(options.host, options.port, "/ws", tls, this);
+    this->_ws = net::WebSocket::connectTo(this->_options.host, this->_options.port, "/ws", tls, this);
     QObject::connect(this->_ws, &net::WebSocket::opened, this, &Client::onOpened_);
     QObject::connect(this->_ws, &net::WebSocket::textReceived, this, &Client::onText_);
     QObject::connect(this->_ws, &net::WebSocket::binaryReceived, this, &Client::onBinary_);
-    QObject::connect(this->_ws, &net::WebSocket::failed, this, [this](const QString& error) {
+    this->_seen = QDateTime::currentMSecsSinceEpoch();
+    QObject::connect(this->_ws->socket(), &QSslSocket::readyRead, this, [this]() {this->_seen = QDateTime::currentMSecsSinceEpoch();});
+    QObject::connect(this->_ws, &net::WebSocket::failed, this, [this](const QString& error) {this->lost_("Connection failed: " + error);});
+    QObject::connect(this->_ws, &net::WebSocket::closed, this, [this]() {this->lost_("Connection closed");});
+}
+
+void xdesk::client::Client::lost_(const QString& reason)
+{
+    const QString key = this->_options.host + ":" + QString::number(this->_options.port);
+
+    if (this->_state == State::Closed) return;
+    this->_ping.stop();
+    this->_udp.stop();
+    // Only a session that was working, and only with the secret of this device: nothing of a code is tried again
+    if ((this->_state != State::Active && !this->_retrying) || this->_attempt >= RETRY_MAX || !read_known_hosts().value(key).toObject().contains("secret")) {
+        this->_retrying = false;
         this->setState_(State::Closed);
-        emit this->closed("Connection failed: " + error, false);
-    });
-    QObject::connect(this->_ws, &net::WebSocket::closed, this, [this]() {
-        this->_ping.stop();
-        if (this->_state != State::Closed) {
-            this->setState_(State::Closed);
-            emit this->closed("Connection closed", false);
-        }
-    });
+        emit this->closed(reason, false);
+        return;
+    }
+    const int seconds = std::min(1 << std::min(this->_attempt, 4), RETRY_WAIT_MAX);
+
+    ++this->_attempt;
+    this->_retrying = true;
+    this->_options.code.clear();
+    if (this->_ws) {
+        this->_ws->disconnect(this);
+        this->_ws->socket()->disconnect(this);
+        this->_ws->abort();
+        this->_ws->deleteLater();
+        this->_ws = nullptr;
+    }
+    this->_openTerminals.clear();
+    this->setState_(State::Connecting);
+    this->_retry.start(seconds * 1000);
+    emit this->reconnecting(seconds);
+    emit this->message(reason + ": trying again in " + QString::number(seconds) + " s");
 }
 
 void xdesk::client::Client::disconnectFromHost(void)
 {
     this->_ping.stop();
     this->_udp.stop();
-    if (!this->_ws) return;
+    this->_retry.stop();
+    this->_retrying = false;
+    this->_attempt = 0;
+    if (!this->_ws) {
+        if (this->_state != State::Idle) this->setState_(State::Closed); // waiting for the next try
+        return;
+    }
     this->_ws->disconnect(this);
     this->_ws->close(1000, "bye");
     this->_ws->deleteLater();
@@ -244,6 +286,9 @@ void xdesk::client::Client::onText_(const QString& text)
         this->_perms = m.value("perms").toObject();
         this->_hostScreen = QSize(m.value("screen").toObject().value("w").toInt(), m.value("screen").toObject().value("h").toInt());
         emit this->cursorMode(!m.contains("cursor") || m.value("cursor").toObject().value("embedded").toBool(true)); // old hosts: in the frames
+        this->_retrying = false;
+        this->_attempt = 0;
+        this->_seen = QDateTime::currentMSecsSinceEpoch();
         this->setState_(State::Active);
         this->_ping.start(1000);
         if (m.contains("udp")) (void)this->_udp.start(this->_ws->peerAddress(), m.value("udp").toObject()); // tcp until the host answers there
@@ -253,6 +298,7 @@ void xdesk::client::Client::onText_(const QString& text)
         this->setState_(State::Closed);
         emit this->closed(m.value("reason").toString("Refused"), false);
     } else if (type == "bye") {
+        if (m.value("again").toBool()) {this->lost_(m.value("reason").toString("Disconnected")); return;}
         this->setState_(State::Closed);
         emit this->closed(m.value("reason").toString("Disconnected"), m.value("banned").toBool());
     } else if (type == "perms") {

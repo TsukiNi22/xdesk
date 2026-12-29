@@ -125,6 +125,15 @@ xdesk::ui::gui::ViewerWindow::ViewerWindow(QWidget* parent)
         this->_terminals.clear();
         if (this->isFullScreen()) this->showNormal();
     });
+    QObject::connect(&this->_client, &client::Client::reconnecting, this, [this](const int) {
+        // The session is gone and its terminals with it: the waiting page says when the next try is (message)
+        this->_pages->setCurrentIndex(1);
+        for (TerminalWidget* t: this->_terminals) {
+            this->_tabs->removeTab(this->_tabs->indexOf(t));
+            t->deleteLater();
+        }
+        this->_terminals.clear();
+    });
     QObject::connect(&this->_client, &client::Client::latencyChanged, this, [this](const int ms) {this->_latency->setText(QString::number(ms) + " ms");});
     QObject::connect(&this->_client, &client::Client::permissionsChanged, this, [this](const QJsonObject& perms) {
         const bool control = perms.value("control").toBool() && !this->_client.options().viewOnly;

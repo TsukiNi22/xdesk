@@ -24,6 +24,9 @@ const state = {
     latency: -1,
     closedByUs: false,
     gotBye: false,
+    retry: 0, // tries since the connection was lost (0 = not lost)
+    retryTimer: 0,
+    seen: 0, // last message of the host (ms): a long silence is a dead link
     terms: new Map(), // id -> {term, fit, el, tab, exited}
     activeTab: "screen",
     pressed: new Set(), // key codes down (released on blur)

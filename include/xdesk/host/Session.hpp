@@ -114,8 +114,7 @@ class Session: public QObject {
         void sendChallenge(const QString& hostName, const QByteArray& salt, const bool knownDevice);
         void accept(const Permissions& perms, const QJsonObject& extra); // welcome
         void deny(const QString& reason); // auth refused, closed
-        _cold _nodiscard inline bool kicked(void) const {return this->_kicked;};
-        void kick(const QString& reason, const bool banned = false); // bye, closed
+        void kick(const QString& reason, const bool banned = false, const bool again = false); // bye, closed; again: the viewer may come back by itself
         void setPermissions(const Permissions& perms); // perms message
         void setState(const State state);
         void setActivity(const QString& activity); // live feed + lastInput
@@ -148,6 +147,7 @@ class Session: public QObject {
         _cold _nodiscard inline qint64 lastInput(void) const               {return this->_lastInput;};
         _cold _nodiscard inline const QString& lastActivity(void) const    {return this->_lastActivity;};
         _cold _nodiscard inline bool isControlPaused(void) const           {return this->_controlPaused;};
+        _cold _nodiscard inline bool kicked(void) const                    {return this->_kicked;};
 
         // ---------- Constructor --------- //
         Session(net::WebSocket* ws, const QString& userAgent, QObject* parent = nullptr);

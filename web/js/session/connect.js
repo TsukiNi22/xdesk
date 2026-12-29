@@ -95,6 +95,7 @@ async function onWelcome(msg) {
     state.laneWanted = 1;
     state.laneRetries = 0;
     state.tileIds = new Uint32Array(0);
+    state.retry = 0; // back: the next loss starts with a short wait
     state.frameW = 0;
     state.frameH = 0;
     h264Reset(false); // the stream of the new session starts with a key frame
@@ -143,23 +144,67 @@ function connect() {
         // The udp of the app (udp = 1 in the storage) only on demand: each of its frames crosses the ui thread of android as base64 text
         sendJson({t: "hello", v: PROTOCOL, kind: KIND, name: name, os: guessOs(), device: device ? device.id : "", nonce: b64encode(state.clientNonce), udp: !!bridge.port && load("udp") === "1", enc: (PALETTE ? ["palette", "copy", "zlib"] : ["copy"]).concat(VIDEO_CODECS.filter((c) => h264.decodes[c]))});
     };
+    state.seen = Date.now();
     ws.onmessage = (e) => {
+        state.seen = Date.now();
         if (typeof e.data === "string") onText(e.data);
         else onBinary(new Uint8Array(e.data));
     };
-    ws.onclose = () => {
-        if (state.ws !== ws) return;
-        state.ws = null;
-        closeLanes();
-        bridgeSend({t: "stop"});
-        releaseAll();
-        restoreLines();
-        if (state.closedByUs || state.gotBye) return;
-        if (state.status === "active" || state.status === "pending" || state.status === "connecting") showClosed(t("closedTitle"), t("lostText"), false);
-    };
+    ws.onclose = () => lostSocket(ws);
 }
 
+// The socket fell (or went silent): a trusted device tries again by itself, else the reason and the button
+function lostSocket(ws) {
+    if (state.ws !== ws) return;
+    state.ws = null;
+    closeLanes();
+    bridgeSend({t: "stop"});
+    releaseAll();
+    restoreLines();
+    if (state.closedByUs || state.gotBye) return;
+    if (state.status !== "active" && state.status !== "pending" && state.status !== "connecting") return;
+    if ((state.status === "active" || state.retry) && getDevice() && state.retry < RETRY_MAX) retryLater();
+    else {
+        state.retry = 0;
+        showClosed(t("closedTitle"), t("lostText"), false);
+    }
+}
+
+// Growing wait: 1, 2, 4, 8 then 15 s (the code is never sent again, only the secret of the device)
+function retryLater() {
+    const seconds = Math.min(1 << Math.min(state.retry, 4), RETRY_WAIT_MAX);
+    state.retry++;
+    showClosed(t("closedTitle"), t("retryIn").replace("{n}", seconds), false);
+    clearTimeout(state.retryTimer);
+    state.retryTimer = setTimeout(connect, seconds * 1000);
+}
+
+// The network or the page is back: no reason to wait
+function retryNow() {
+    if (!state.retryTimer || state.ws) return;
+    connect();
+}
+
+// The host pings every second: nothing for long on a visible page is a dead link the browser did not see yet
+setInterval(() => {
+    const ws = state.ws;
+    if (!ws || state.status !== "active" || document.hidden || Date.now() - state.seen < SILENCE_MS) return;
+    ws.onmessage = null;
+    ws.onclose = null;
+    try {ws.close();} catch (e) { /* already closed */ }
+    lostSocket(ws);
+}, 2000);
+
+window.addEventListener("online", retryNow);
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    state.seen = Date.now(); // the timers of a hidden page sleep: a new wait before judging the link
+    retryNow();
+});
+
 function closeSocket() {
+    clearTimeout(state.retryTimer);
+    state.retryTimer = 0;
     closeLanes();
     bridgeSend({t: "stop"});
     if (!state.ws) return;

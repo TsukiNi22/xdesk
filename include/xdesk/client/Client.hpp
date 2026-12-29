@@ -86,6 +86,10 @@ class Client: public QObject {
     Q_OBJECT
 
     private:
+        static constexpr qint64 SILENCE_MS = 10000; // nothing from the host for this long: the link is dead
+        static constexpr int RETRY_MAX = 40; // tries before giving up (about ten minutes)
+        static constexpr int RETRY_WAIT_MAX = 15; // seconds between two tries at most
+
         Options _options;
         net::WebSocket* _ws = nullptr;
         State _state = State::Idle;
@@ -106,8 +110,14 @@ class Client: public QObject {
         platform::AvDecoder _avVideo; // HEVC / AV1 frames (and H.264 without openh264): libavcodec of FFmpeg 8
         bool _videoBroken = false; // a video frame could not be decoded: the next ones wait for a key frame (asked with a refresh)
         QSet<std::uint8_t> _openTerminals; // ids in use: a new terminal takes the smallest free one (1 again after a close or a reconnection)
+        QTimer _retry; // next try after a lost connection (trusted devices only: a code is never sent twice)
+        int _attempt = 0; // tries since the connection was lost
+        bool _retrying = false; // lost and not back yet
+        qint64 _seen = 0; // last time something came from the host (ms)
 
         // ---------- Pre-Function -------- //
+        void dial_(void); // one connection attempt to _options
+        void lost_(const QString& reason); // the link fell or an attempt failed: tried again, or closed
         void onOpened_(void);
         void onText_(const QString& text);
         void onBinary_(const QByteArray& data);
@@ -187,6 +197,7 @@ class Client: public QObject {
         void message(const QString& text); // info for the user
         void clipboard(const QString& text, const bool asked); // the clipboard of the host (a copy made there, or asked)
         void closed(const QString& reason, const bool banned);
+        void reconnecting(const int seconds); // the connection was lost: next try in that time (the session is gone, its terminals too)
 };
 
 } // namespace end
