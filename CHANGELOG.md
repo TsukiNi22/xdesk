@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [pre-release] (empty)
 
 ## v1.9.8 - 2026-12-29
-Holds the changes of v1.9.7, which was tagged and never published.
+1.9.7 was never released: its changes are in this version.
 
 ### Changed
 - DEB and Arch packages are not published for this version (they do not install on Debian / Arch): RPM and Windows files only

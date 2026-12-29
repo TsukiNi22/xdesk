@@ -20,9 +20,12 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xdesk/core/Config.hpp"
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
 #include <memory>
+#include <QDir>
 
 // Every test runs with its own configuration / data folders (never the real ones of the user)
 class XdgEnvironment: public ::testing::Environment {
@@ -37,6 +40,13 @@ class XdgEnvironment: public ::testing::Environment {
             qputenv("XDG_DATA_HOME", (this->_dir->path() + "/data").toUtf8());
             qputenv("APPDATA", (this->_dir->path() + "/config").toUtf8());
             qputenv("LOCALAPPDATA", (this->_dir->path() + "/data").toUtf8());
+#ifdef Q_OS_WIN
+            // Qt asks Windows for the folders, not these variables: the test folders of Qt, emptied
+            // (a ban of 127.0.0.1 left by a test would refuse the clients of the next one)
+            QStandardPaths::setTestModeEnabled(true);
+            QDir(xdesk::core::Config::configDir()).removeRecursively();
+            QDir(xdesk::core::Config::dataDir()).removeRecursively();
+#endif
         };
         void TearDown(void) override {this->_dir.reset();};
 };

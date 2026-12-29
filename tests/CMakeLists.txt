@@ -113,12 +113,18 @@ if(NOT WIN32)
 endif()
 
 include(GoogleTest)
+set(TEST_PROPERTIES "")
+if(WIN32)
+    # One folder of configuration for every process (see Environment.cpp): one test at a time
+    set(TEST_PROPERTIES PROPERTIES RESOURCE_LOCK user_folders)
+endif()
 if(CMAKE_CROSSCOMPILING)
     # Listed when ctest runs (CMAKE_CROSSCOMPILING_EMULATOR, ex: wine), not at the build
     gtest_discover_tests(${TARGET}
         DISCOVERY_MODE PRE_TEST
         DISCOVERY_TIMEOUT 120 # first start of wine
+        ${TEST_PROPERTIES}
     )
 else()
-    gtest_discover_tests(${TARGET})
+    gtest_discover_tests(${TARGET} ${TEST_PROPERTIES})
 endif()
