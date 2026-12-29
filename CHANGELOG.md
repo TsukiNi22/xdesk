@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
-## v1.9.7 - 2026-12-29
+## v1.9.8 - 2026-12-29
+Holds the changes of v1.9.7, which was tagged and never published.
+
 ### Changed
 - DEB and Arch packages are not published for this version (they do not install on Debian / Arch): RPM and Windows files only
 
@@ -32,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The forwarded client address is read only while the Cloudflare tunnel runs
 - Android: a link to another computer asks for confirmation
 - Sent text arrives whole (typing, paste, terminal, clipboard, big ones included), or the sender is told why not
+- Windows: the host and the window could not open any connection (the bundled OpenSSL has no post-quantum exchange; it now uses X25519)
 - Web page: the line being typed is kept when the connection drops
 - Windows host: Enter and Tab of a sent text work in applications
 - No crash when sharing stops while viewers are connected
@@ -211,7 +214,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A device trusted again after a ban still asked the code at each connection without saying why (the ban erases its key): its state shows `trusted · code once`, that one code needs no approval and gives it a new key
 - `scripts/install.sh --uinput`: the remote control works at once for the user at the screen (`uaccess`), no new login needed
 
-[v1.9.7]: https://github.com/TsukiNi22/xdesk/compare/v1.9.6...v1.9.7
+[v1.9.8]: https://github.com/TsukiNi22/xdesk/compare/v1.9.6...v1.9.8
 [v1.9.6]: https://github.com/TsukiNi22/xdesk/compare/v1.9.5...v1.9.6
 [v1.9.5]: https://github.com/TsukiNi22/xdesk/compare/v1.9.4...v1.9.5
 [v1.9.4]: https://github.com/TsukiNi22/xdesk/compare/v1.9.3...v1.9.4

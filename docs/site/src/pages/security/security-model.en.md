@@ -12,7 +12,7 @@ Every connection is end to end TLS 1.3 with a post-quantum key exchange, and the
 
 | Layer | What |
 |---|---|
-| Transport | TLS 1.3 only, `X25519MLKEM768` hybrid key exchange first (OpenSSL >= 3.5); native clients refuse anything not post-quantum |
+| Transport | TLS 1.3 only, `X25519MLKEM768` hybrid key exchange first (OpenSSL >= 3.5); native clients refuse anything not post-quantum. With an older OpenSSL (the Windows builds ship 3.2) the exchange is X25519 alone, and a native Linux viewer cannot reach such a host: use the browser |
 | Host identity | self-signed ECDSA P-256 certificate, pinned by the native clients on first use; a changed identity is refused |
 | Code proof (native) | `HMAC(Argon2id(code, salt), transcript)`, transcript = nonces + `sha256(certificate)`: no offline brute force, no relay by a man in the middle |
 | Mutual auth | the host answers with its own proof: a fake host is detected |

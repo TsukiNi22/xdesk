@@ -52,7 +52,7 @@ Every connection is end to end **TLS 1.3 with a post-quantum hybrid key exchange
 
 | Layer | What |
 | ----- | ---- |
-| Transport | TLS 1.3 only, `X25519MLKEM768` hybrid key exchange first (OpenSSL >= 3.5); native clients refuse anything not post-quantum |
+| Transport | TLS 1.3 only, `X25519MLKEM768` hybrid key exchange first (OpenSSL >= 3.5); native clients refuse anything not post-quantum. With an older OpenSSL (the Windows builds ship 3.2) the exchange is X25519 alone, and a native Linux viewer cannot reach such a host: use the browser |
 | Host identity | Self-signed ECDSA P-256 certificate, pinned by the native clients on first use (fingerprint shown on both sides), a changed identity is refused |
 | Code proof (native) | `HMAC(Argon2id(code, salt), transcript)` with `transcript = nonces + sha256(certificate)`: no offline brute force, no relay by a man in the middle (RFC 5929 binding) |
 | Mutual auth | The host answers with its own proof: a fake host that does not know the code / the device secret is detected |
@@ -137,7 +137,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 > The same packages exist as RPM (Fedora), DEB (Debian/Ubuntu) and Arch Linux (pacman, `.pkg.tar.zst`): same names, content and dependencies (on Arch the libraries are in `/usr/lib`).
 
 > [!WARNING]
-> DEB and Arch packages are not published since 1.9.7: built on Fedora, they do not install on Debian / Arch. Build from source there.
+> DEB and Arch packages are not published since 1.9.8: built on Fedora, they do not install on Debian / Arch. Build from source there.
 
 | File Name | Content |
 | --------- | ------- |

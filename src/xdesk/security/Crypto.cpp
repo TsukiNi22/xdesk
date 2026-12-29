@@ -163,12 +163,13 @@ void xdesk::security::configure_tls(QSslConfiguration& config, const bool strict
 {
     // TLS 1.3 only: forward secrecy, no renegotiation, encrypted certificate
     config.setProtocol(QSsl::TlsV1_3OrLater);
-    config.setBackendConfigurationOption("Groups", QByteArray(strict_pq ? XDESK_TLS_GROUPS_STRICT : XDESK_TLS_GROUPS));
+    if (OpenSSL_version_num() < XDESK_OPENSSL_MLKEM) config.setBackendConfigurationOption("Groups", QByteArray(XDESK_TLS_GROUPS_CLASSIC));
+    else config.setBackendConfigurationOption("Groups", QByteArray(strict_pq ? XDESK_TLS_GROUPS_STRICT : XDESK_TLS_GROUPS));
     config.setSslOption(QSsl::SslOptionDisableSessionTickets, true);
     config.setSslOption(QSsl::SslOptionDisableCompression, true);
 }
 
 QString xdesk::security::tls_summary(void) // xstyle: ignore CPP-SINGLE-STATEMENT (the header would need OpenSSL)
 {
-    return QString("TLS 1.3 / X25519MLKEM768 hybrid (%1)").arg(QString::fromLatin1(OpenSSL_version(OPENSSL_VERSION)));
+    return QString(OpenSSL_version_num() < XDESK_OPENSSL_MLKEM ? "TLS 1.3 / X25519, not post-quantum (%1)" : "TLS 1.3 / X25519MLKEM768 hybrid (%1)").arg(QString::fromLatin1(OpenSSL_version(OPENSSL_VERSION)));
 }
