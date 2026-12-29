@@ -87,7 +87,9 @@ There are about **35 trillion** possible codes. One address gets 5 tries, then i
 | Quantity | Value |
 |---|---|
 | Code space | 32^9 = 2^45 = 35,184,372,088,832 |
-| Online tries per address | 5 (`maxAuthFailures`), then a 1 h ban and a new code |
+| Online tries per address | 5 (`maxAuthFailures`), then a 1 h ban (a shared local address: a 10 s pause) and a new code |
+| Online tries per code | 20, whatever the address, then a new code |
+| Connections waiting for their login | 4 per address |
 | Chance that 5 tries hit one code | 5 / 2^45 ≈ 1.42e-13 |
 | Code lifetime | 300 s (`codeLifetime`), and one use |
 | Offline guessing | impossible: an observer sees only TLS; the proof needs the transcript of a TLS session it is not part of |

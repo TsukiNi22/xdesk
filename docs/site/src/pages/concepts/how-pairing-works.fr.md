@@ -87,7 +87,9 @@ Il y a environ **35 000 milliards** de codes possibles. Une adresse a 5 essais, 
 | Grandeur | Valeur |
 |---|---|
 | Espace des codes | 32^9 = 2^45 = 35 184 372 088 832 |
-| Essais en ligne par adresse | 5 (`maxAuthFailures`), puis un ban d'1 h et un nouveau code |
+| Essais en ligne par adresse | 5 (`maxAuthFailures`), puis un ban d'1 h (adresse locale partagée : une pause de 10 s) et un nouveau code |
+| Essais en ligne par code | 20, quelle que soit l'adresse, puis un nouveau code |
+| Connexions en attente de leur authentification | 4 par adresse |
 | Chance que 5 essais tombent sur un code | 5 / 2^45 ≈ 1,42e-13 |
 | Durée de vie du code | 300 s (`codeLifetime`), et un seul usage |
 | Attaque hors ligne | impossible : un observateur ne voit que TLS ; la preuve demande le transcript d'une session TLS dont il ne fait pas partie |

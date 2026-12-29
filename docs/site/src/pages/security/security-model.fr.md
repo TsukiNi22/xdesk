@@ -17,7 +17,7 @@ Chaque connexion est en TLS 1.3 de bout en bout avec un échange de clés post-q
 | Preuve du code (natif) | `HMAC(Argon2id(code, sel), transcript)`, transcript = nonces + `sha256(certificat)` : pas de force brute hors ligne, pas de relais par un homme du milieu |
 | Authentification mutuelle | l'hôte répond avec sa propre preuve : un faux hôte est détecté |
 | Appareils de confiance | secret d'appareil de 256 bits, même preuve HMAC, donné seulement quand l'hôte fait confiance à l'appareil |
-| Force brute | `maxAuthFailures` mauvais codes depuis une adresse : ban d'1 h et nouveau code |
+| Force brute | `maxAuthFailures` mauvais codes depuis une adresse : ban d'1 h et nouveau code (adresse locale partagée : une pause, pas de ban) ; 20 essais faux d'un même code : nouveau code |
 | Registre | `devices.json` signé avec une clé HMAC (`registry.key`, `0600`) |
 | Web | CSP stricte (`default-src 'self'`), no-store, aucun script inline, `frame-ancestors 'none'` |
 | Vidéo UDP | AES-256-GCM, clés par session envoyées dans TLS, fenêtre anti-rejeu, aucune réponse à une adresse non authentifiée |
