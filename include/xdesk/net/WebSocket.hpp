@@ -26,6 +26,7 @@ File Description:
     /* type */
     #define _Attribute
     #include <utils/utils.hpp>  // _hot, _cold, _nodiscard
+    #include "Protocol.hpp"     // XDESK_MAX_CONTROL
     #include <QSslConfiguration>// QSslConfiguration
     #include <QHostAddress>     // QHostAddress
     #include <QByteArray>       // QByteArray

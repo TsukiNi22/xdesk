@@ -17,7 +17,7 @@ const I18N = {
         terminal: "Terminal", newTerminal: "Nouveau terminal", view: "Voir", control: "Contrôler", fit: "Ajuster", actual: "1:1",
         quality: "Qualité", resNative: "Auto (natif max)", disconnect: "Déconnecter", noView: "L'hôte n'a pas donné le droit de voir l'écran à cette session.",
         waiting: "En attente", pendingTitle: "En attente de l'hôte", pendingText: "La personne devant l'ordinateur doit accepter la connexion.",
-        connecting: "Connexion...", closedTitle: "Session terminée", bannedTitle: "Appareil banni", deniedTitle: "Connexion refusée",
+        connecting: "Connexion...", closedTitle: "Session terminée", retryTitle: "Reconnexion", bannedTitle: "Appareil banni", deniedTitle: "Connexion refusée",
         bannedText: "Cet appareil a été banni par l'hôte. Seule une action locale sur l'ordinateur peut le débannir.",
         lostText: "La connexion a été perdue.", retryIn: "La connexion a été perdue. Nouvel essai dans {n} s.", codeRequired: "Entrez le code affiché sur l'hôte.",
         screenLoading: "Chargement de l'écran...", controlLoading: "Contrôles en préparation...", controlReady: "Contrôles prêts",
@@ -43,14 +43,14 @@ const I18N = {
         clipTooBig: "Presse-papiers trop grand (plus de 1048576 caractères) : non envoyé",
         focusBack: "Clavier rendu à la page : Tab / flèches pour naviguer, Entrée pour activer, revenez sur l'écran pour contrôler",
         focusScreen: "Les touches vont à l'ordinateur distant (Tab compris) : Ctrl+Alt+Maj pour les récupérer",
-        send: "Envoyer", erase: "Effacer", linePlaceholder: "Tapez, puis envoyez (vide = Entrée)",
+        send: "Envoyer", erase: "Effacer", linePlaceholder: "Texte (vide = Entrée)",
         states: {idle: "hors ligne", connecting: "connexion", pending: "en attente", active: "connecté", closed: "fermé", banned: "banni"},
     },
 };
 const EN_STATES = {idle: "offline", connecting: "connecting", pending: "pending", active: "connected", closed: "closed", banned: "banned"};
 const EN_TEXT = {
     waiting: "Waiting", pendingTitle: "Waiting for the host", pendingText: "The person in front of the computer has to accept the connection.",
-    connecting: "Connecting...", closedTitle: "Session ended", bannedTitle: "Device banned", deniedTitle: "Connection refused",
+    connecting: "Connecting...", closedTitle: "Session ended", retryTitle: "Reconnecting", bannedTitle: "Device banned", deniedTitle: "Connection refused",
     bannedText: "This device was banned by the host. Only a local action on the computer can unban it.",
     lostText: "The connection was lost.", retryIn: "The connection was lost. Trying again in {n} s.", codeRequired: "Enter the code shown on the host.",
     screenLoading: "Loading the screen...", controlLoading: "Getting the controls ready...", controlReady: "Controls ready",
@@ -75,7 +75,7 @@ const EN_TEXT = {
     clipTooBig: "Clipboard too big (more than 1048576 characters): not sent",
     focusBack: "Keyboard back to the page: Tab / arrows to move, Enter to activate, back on the screen to control",
     focusScreen: "Keys go to the remote computer (Tab too): Ctrl+Alt+Shift to get them back",
-    send: "Send", erase: "Erase", linePlaceholder: "Type, then send (empty = Enter)",
+    send: "Send", erase: "Erase", linePlaceholder: "Text (empty = Enter)",
 };
 let lang = load("lang") || ((navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en");
 

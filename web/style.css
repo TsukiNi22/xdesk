@@ -167,7 +167,7 @@ input:focus { border-color: var(--accent); }
 /* screens */
 main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.screen.center { align-items: center; justify-content: center; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); }
+.screen.center { align-items: center; justify-content: center; justify-content: safe center; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 32px; width: min(460px, 100%); }
 .card h1 { font-size: 27px; line-height: 1.25; margin: 4px 0 8px; }
 .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 600; }

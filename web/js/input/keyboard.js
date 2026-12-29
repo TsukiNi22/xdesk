@@ -42,7 +42,7 @@ window.addEventListener("blur", () => heldMods.clear());
 canvas.addEventListener("focus", () => {
     if (focusHint || !canControl() || touchMode) return;
     focusHint = true;
-    toast(t("focusScreen"), 5000);
+    if (!noTips) toast(t("focusScreen"), 5000); // a touch screen has no such keys
 });
 
 window.addEventListener("keydown", (e) => {

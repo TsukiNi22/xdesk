@@ -174,7 +174,7 @@ function lostSocket(ws) {
 function retryLater() {
     const seconds = Math.min(1 << Math.min(state.retry, 4), RETRY_WAIT_MAX);
     state.retry++;
-    showClosed(t("closedTitle"), t("retryIn").replace("{n}", seconds), false);
+    showClosed(t("retryTitle"), t("retryIn").replace("{n}", seconds), false);
     clearTimeout(state.retryTimer);
     state.retryTimer = setTimeout(connect, seconds * 1000);
 }
