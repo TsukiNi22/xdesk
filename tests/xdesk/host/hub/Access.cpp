@@ -350,12 +350,12 @@ TEST(HostAccess, ABigMessageBeforeTheLoginClosesTheConnection)
 // Once logged in, a whole clipboard is one message far bigger than the control ones: the session stays
 TEST(HostAccess, BigClipboardTextKeepsTheSession)
 {
-    xdesk::host::Host host(access_config(47991, xdesk::core::Approval::Never));
+    xdesk::host::Host host(access_config(47993, xdesk::core::Approval::Never));
 
     host.start(false);
     host.setSharing(true);
 
-    CodeClient client(47991, "big-clipboard", host.code().display());
+    CodeClient client(47993, "big-clipboard", host.code().display());
 
     ASSERT_TRUE(wait_for([&]() {return client.answer == "welcome" || client.closed;}));
     client.send_({{"t", "clip"}, {"text", QString(200000, QChar(0x20AC))}});
@@ -369,7 +369,7 @@ TEST(HostAccess, BigClipboardTextKeepsTheSession)
 // The host restarts under a viewer: it comes back by itself, with the secret of the device and no code
 TEST(HostAccess, AViewerComesBackAfterAHostRestart)
 {
-    xdesk::host::Host host(access_config(47992, xdesk::core::Approval::Never));
+    xdesk::host::Host host(access_config(47994, xdesk::core::Approval::Never));
     xdesk::client::Client client;
     xdesk::client::Options options;
     int waits = 0;
@@ -377,7 +377,7 @@ TEST(HostAccess, AViewerComesBackAfterAHostRestart)
     host.start(false);
     host.setSharing(true);
     options.host = "127.0.0.1";
-    options.port = 47992;
+    options.port = 47994;
     options.code = host.code().display();
     QObject::connect(&client, &xdesk::client::Client::fingerprintCheck, &client, [&client]() {client.acceptFingerprint(true, true);});
     QObject::connect(&client, &xdesk::client::Client::reconnecting, &client, [&waits]() {++waits;});
