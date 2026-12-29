@@ -30,7 +30,7 @@ void xdesk::host::Host::onClosed_(Session* session)
 
     if (this->_stream) QMetaObject::invokeMethod(this->_stream, "removeClient", Qt::QueuedConnection, Q_ARG(QString, id));
     if (session->mode() == "control" && this->_injector) {
-        this->_injector->releaseAll();
+        this->_injector->releaseAll(!session->kicked()); // a lost link: the text received is still typed whole
         this->_pointer.released();
         if (!this->_panelFocused && this->_pointer.isAt(this->_cursorAt)) this->parkPointer_(id); // never the mouse of the person at the computer
     }

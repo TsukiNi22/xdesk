@@ -136,6 +136,7 @@ class Host: public QObject {
         void openTerminal_(Session* session, const std::uint8_t id, const int cols, const int rows);
         void closeTerminal_(const QString& session, const std::uint8_t id);
         void closeTerminals_(const QString& session);
+        _cold void dropInput_(void); // keys up, the senders told of a text not finished
         void terminalInput_(Terminal& terminal, const QByteArray& data);
         void updateMarker_(void);
         void openInjector_(void); // input backend for the captured screen (logs once why it fails)

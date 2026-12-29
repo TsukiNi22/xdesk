@@ -125,6 +125,7 @@ _hot _nodiscard char ascii_of(const char32_t ch); // ascii look-alike of a chara
 _hot _nodiscard QByteArray sgr_color(const QColor& color, const ColorDepth depth, const bool background); // color sequence for this depth ("" for None)
 
 /* input */
+_hot _nodiscard QByteArray take_input(QByteArray& pending); // complete part of the bytes read, a cut character or paste stays for the next read
 _hot _nodiscard QList<QByteArray> split_keys(const QByteArray& data); // one entry per key / mouse report / paste
 _hot _nodiscard QString key_name(const QByteArray& key); // "up", "enter", "ctrl+s", "shift+tab", "f1", "paste", "mouse", or the typed text
 _hot _nodiscard bool parse_mouse(const QByteArray& key, Mouse& mouse); // SGR report -> mouse
@@ -175,6 +176,10 @@ class Terminal: public QObject {
         bool _alternate = false;
         void* _reader = nullptr; // reader thread (Windows) / socket notifier (Unix)
         QVector<QByteArray> _shown; // rows on the screen (only the changed ones are written again)
+        QByteArray _pending; // end of the last read not complete yet (take_input)
+
+        // ---------- Pre-Function -------- //
+        _hot void feed_(const QByteArray& data);
 
     public:
         // ---------- Pre-Function -------- //

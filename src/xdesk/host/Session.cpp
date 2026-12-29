@@ -158,6 +158,7 @@ void xdesk::host::Session::accept(const Permissions& perms, const QJsonObject& e
     this->_perms = perms;
     this->_state = State::Active;
     this->_ws->setMaxMessage(XDESK_MAX_MESSAGE);
+    this->_ws->setMaxText(XDESK_MAX_TEXT);
     this->_mode = perms.control ? "control" : "view";
     welcome["t"] = "welcome";
     welcome["session"] = this->_sid;
@@ -178,6 +179,7 @@ void xdesk::host::Session::kick(const QString& reason, const bool banned)
 {
     if (this->_state == State::Closed) return;
     this->_state = State::Closed;
+    this->_kicked = true;
     this->sendJson({{"t", "bye"}, {"reason", reason}, {"banned", banned}});
     this->_ws->close(banned ? 1008 : 1000, reason);
 }

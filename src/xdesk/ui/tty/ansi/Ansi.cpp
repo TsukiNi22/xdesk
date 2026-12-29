@@ -38,6 +38,11 @@ QByteArray xdesk::ui::tty::dim(void)     {return "\x1b[2m";}
 QByteArray xdesk::ui::tty::inverse(void) {return "\x1b[7m";}
 
 //----------------------------------------------------------------//
+/* DEFINE */
+
+#define PASTE_MAX (8 * 1024 * 1024) // bytes of an unfinished paste held at most
+
+//----------------------------------------------------------------//
 // Capabilities
 
 xdesk::ui::tty::Capabilities xdesk::ui::tty::parse_capabilities(const QString& term, const QString& colorterm, const QString& program, const QString& locale, const bool noColor, const QString& overrides)
@@ -180,6 +185,31 @@ QString xdesk::ui::tty::fit(const QString& text, const int width)
 
 //----------------------------------------------------------------//
 // Input
+
+QByteArray xdesk::ui::tty::take_input(QByteArray& pending)
+{
+    static const QByteArray BEGIN = "\x1b[200~";
+    const qsizetype size = pending.size();
+    const qsizetype paste = pending.lastIndexOf(BEGIN);
+    qsizetype keep = size; // first byte kept for the next read
+
+    if (paste >= 0 && pending.indexOf("\x1b[201~", paste) < 0) keep = paste; // paste not ended
+    else {
+        for (qsizetype n = std::min(BEGIN.size() - 1, size); n >= 3 && keep == size; --n) // its start marker cut in two
+            if (pending.endsWith(BEGIN.left(n))) keep = size - n;
+        for (qsizetype i = size - 1; keep == size && i >= 0 && i >= size - 4; --i) { // a utf-8 character cut in two
+            const unsigned char c = static_cast<unsigned char>(pending[i]);
+            const qsizetype length = c >= 0xF0 ? 4 : (c >= 0xE0 ? 3 : (c >= 0xC0 ? 2 : 1));
+            if ((c & 0xC0) == 0x80) continue;
+            if (i + length > size) keep = (i > 0 && pending[i - 1] == '\x1b') ? i - 1 : i; // with the esc of alt + character
+            break;
+        }
+    }
+    if (size - keep > PASTE_MAX) keep = size; // an end that never comes: given as it is
+    const QByteArray ready = pending.left(keep);
+    pending.remove(0, keep);
+    return ready;
+}
 
 QList<QByteArray> xdesk::ui::tty::split_keys(const QByteArray& data)
 {

@@ -218,6 +218,7 @@ void xdesk::client::Client::onText_(const QString& text)
         this->setState_(State::Pending);
         emit this->message("Waiting for the host to accept the connection...");
     } else if (type == "welcome") {
+        this->_ws->setMaxText(XDESK_MAX_TEXT);
         const QByteArray expected = this->property("xdesk_expected_proof").toByteArray();
         const QString key = this->_options.host + ":" + QString::number(this->_options.port);
         QJsonObject hosts = read_known_hosts();
@@ -599,8 +600,9 @@ void xdesk::client::Client::requestMode(const QString& mode)
 
 void xdesk::client::Client::sendClipboard(const QString& text)
 {
-    if (this->_ws && this->_state == State::Active && !text.isEmpty())
-        this->_ws->sendText(QString::fromUtf8(QJsonDocument(QJsonObject{{"t", "clip"}, {"text", text.left(1 << 20)}}).toJson(QJsonDocument::Compact)));
+    if (!this->_ws || this->_state != State::Active || text.isEmpty()) return;
+    if (text.size() > XDESK_CLIP_MAX) {emit this->message("Clipboard too big (more than 1048576 characters): not sent"); return;}
+    this->_ws->sendText(QString::fromUtf8(QJsonDocument(QJsonObject{{"t", "clip"}, {"text", text}}).toJson(QJsonDocument::Compact)));
 }
 
 void xdesk::client::Client::setClipboardSync(const bool on)

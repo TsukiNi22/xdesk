@@ -240,18 +240,25 @@ void xdesk::platform::UInputInjector::write_(const KeyTap& tap)
 void xdesk::platform::UInputInjector::pace_(void)
 {
     this->write_(this->_pacer.next());
-    if (this->_pacer.isEmpty()) this->_paceTimer.stop();
+    if (!this->_pacer.isEmpty()) return;
+    this->_paceTimer.stop();
+    if (this->_releaseAfter) this->releaseAll();
 }
 
-void xdesk::platform::UInputInjector::text(const QString& text)
+qsizetype xdesk::platform::UInputInjector::text(const QString& text)
 {
     // Paced: a whole text written at once overflows the evdev buffer of the compositor, which then drops the rest
-    this->_pacer.push(this->_layout.isLoaded() ? plan_text(this->_layout, text) : plan_text_us(text));
+    qsizetype lost = 0;
+
+    this->_pacer.push(this->_layout.isLoaded() ? plan_text(this->_layout, text, &lost) : plan_text_us(text, &lost));
     if (!this->_pacer.isEmpty() && !this->_paceTimer.isActive()) this->_paceTimer.start();
+    return lost;
 }
 
-void xdesk::platform::UInputInjector::releaseAll(void)
+void xdesk::platform::UInputInjector::releaseAll(const bool keepText)
 {
+    this->_releaseAfter = keepText && !this->_pacer.isEmpty();
+    if (this->_releaseAfter) return; // the link was lost: what arrived is still typed whole, the keys up after it
     this->_pacer.clear(); // the text not typed yet is dropped with the keys
     this->_paceTimer.stop();
     for (const int keyCode: this->_keys)

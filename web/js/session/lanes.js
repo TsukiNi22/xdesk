@@ -101,7 +101,7 @@ function onText(text) {
         case "denied": state.gotBye = true; closeSocket(); showClosed(t("deniedTitle"), msg.reason || "", false); break;
         case "bye": state.gotBye = true; closeSocket(); showClosed(msg.banned ? t("bannedTitle") : t("closedTitle"), msg.banned ? (msg.reason ? msg.reason + " - " : "") + t("bannedText") : (msg.reason || ""), !!msg.banned); break;
         case "ping": sendJson({t: "pong", ts: msg.ts}); break;
-        case "pong": state.latency = Math.max(0, Math.round(performance.now() - msg.ts)); break;
+        case "pong": state.latency = Math.max(0, Math.round(performance.now() - msg.ts)); confirmLines(msg.ts); break;
         case "perms": state.perms = Object.assign(state.perms, msg.perms || {}); applyPerms(); syncClip(); break;
         case "screen": state.hostW = msg.w || 0; state.hostH = msg.h || 0; sendQuality(); break; // the frames follow with the size asked
         case "info": toast(msg.text || ""); break;

@@ -22,6 +22,7 @@ File Description:
 #define _Encapsulation
 #include <utils/utils.hpp>
 #include "xdesk/desktop/Clipboard.hpp"
+#include "xdesk/net/Protocol.hpp"
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QClipboard>
@@ -42,7 +43,7 @@ File Description:
 //----------------------------------------------------------------//
 /* DEFINE */
 
-#define CLIP_MAX (1 << 20) // characters of a clipboard text at most
+#define CLIP_READ (4 * XDESK_CLIP_MAX) // bytes read at most: beyond, the text is over XDESK_CLIP_MAX and refused
 
 //----------------------------------------------------------------//
 /* STRUCT */
@@ -70,6 +71,7 @@ File Description:
         XErrorHandler (*setErrorHandler)(XErrorHandler) = nullptr;
         void (*setIOErrorExit)(Display*, void (*)(Display*, void*), void*) = nullptr; // libX11 1.7+
         void (*fixesSelect)(Display*, Window, Atom, unsigned long) = nullptr;
+        int (*selectInput)(Display*, Window, long) = nullptr;
     };
 
     // The bridge: its own display connection and thread, the text set by xdesk served to who pastes it
@@ -83,6 +85,10 @@ File Description:
         Atom utf8 = 0;
         Atom targets = 0;
         Atom property = 0;
+        Atom incr = 0;
+        bool incoming = false; // a big text arrives in parts (INCR)
+        Atom partsType = 0;
+        QByteArray parts;
         int fixesEvent = 0;
         utils::encapsulation::Pipe wake; // setText wakes the thread
         std::mutex lock;
@@ -98,6 +104,8 @@ File Description:
         _cold void run(void);
         _cold void serve(const XSelectionRequestEvent& request);
         _cold void read(void);
+        _cold QByteArray take(Atom& type); // the property, removed
+        _cold void deliver(const Atom type, const QByteArray& bytes);
         _cold ~X11Clipboard();
     };
 #else
@@ -145,10 +153,11 @@ File Description:
         this->x.fixesQuery = reinterpret_cast<decltype(this->x.fixesQuery)>(this->libXfixes.resolve("XFixesQueryExtension"));
         this->x.fixesSelect = reinterpret_cast<decltype(this->x.fixesSelect)>(this->libXfixes.resolve("XFixesSelectSelectionInput"));
         this->x.setErrorHandler = reinterpret_cast<decltype(this->x.setErrorHandler)>(this->libX11.resolve("XSetErrorHandler"));
+        this->x.selectInput = reinterpret_cast<decltype(this->x.selectInput)>(this->libX11.resolve("XSelectInput"));
         this->x.setIOErrorExit = reinterpret_cast<decltype(this->x.setIOErrorExit)>(this->libX11.resolve("XSetIOErrorExitHandler"));
         if (!this->x.openDisplay || !this->x.closeDisplay || !this->x.internAtom || !this->x.defaultRoot || !this->x.createWindow || !this->x.pending
             || !this->x.nextEvent || !this->x.convertSelection || !this->x.getProperty || !this->x.changeProperty || !this->x.setOwner || !this->x.getOwner
-            || !this->x.sendEvent || !this->x.flush || !this->x.connection || !this->x.free || !this->x.fixesQuery || !this->x.fixesSelect || !this->x.setErrorHandler || !this->x.setIOErrorExit)
+            || !this->x.sendEvent || !this->x.flush || !this->x.connection || !this->x.free || !this->x.fixesQuery || !this->x.fixesSelect || !this->x.setErrorHandler || !this->x.setIOErrorExit || !this->x.selectInput)
             return false;
         // Xlib exits the process on an error by default: a client destroying its window while it asks the clipboard
         // (BadWindow) or Xwayland going away would kill the host (and ban its sessions at the next start)
@@ -162,6 +171,8 @@ File Description:
         this->utf8 = this->x.internAtom(this->display, "UTF8_STRING", False);
         this->targets = this->x.internAtom(this->display, "TARGETS", False);
         this->property = this->x.internAtom(this->display, "XDESK_CLIPBOARD", False);
+        this->incr = this->x.internAtom(this->display, "INCR", False);
+        this->x.selectInput(this->display, this->window, PropertyChangeMask); // the parts of a big text
         this->x.fixesSelect(this->display, this->window, this->clipboard, XFixesSetSelectionOwnerNotifyMask);
         if (this->x.getOwner(this->display, this->clipboard) != None) this->x.convertSelection(this->display, this->clipboard, this->utf8, this->property, this->window, CurrentTime); // the text already there
         this->x.flush(this->display);
@@ -189,6 +200,17 @@ File Description:
                     if (notify.owner != this->window && notify.owner != None) this->x.convertSelection(this->display, this->clipboard, this->utf8, this->property, this->window, CurrentTime);
                 } else if (event.type == SelectionNotify && event.xselection.property != None) {
                     this->read();
+                } else if (event.type == PropertyNotify && this->incoming && event.xproperty.atom == this->property && event.xproperty.state == PropertyNewValue) {
+                    Atom type = 0;
+                    const QByteArray part = this->take(type);
+                    if (part.isEmpty()) { // the end of the parts
+                        this->incoming = false;
+                        this->deliver(this->partsType, this->parts);
+                        this->parts.clear();
+                    } else if (this->parts.size() <= CLIP_READ) {
+                        this->partsType = type;
+                        this->parts += part;
+                    }
                 } else if (event.type == SelectionRequest) {
                     this->serve(event.xselectionrequest);
                 } else if (event.type == SelectionClear) {
@@ -229,26 +251,47 @@ File Description:
         answer.property = request.property != None ? request.property : request.target;
         if (request.target == this->targets)
             this->x.changeProperty(this->display, request.requestor, answer.property, XA_ATOM, 32, PropModeReplace, reinterpret_cast<const unsigned char*>(formats), 2);
-        else if (request.target == this->utf8 || request.target == XA_STRING)
+        else if (request.target == this->utf8 || request.target == XA_STRING) {
+            if (request.target == XA_STRING) text = QString::fromUtf8(text).toLatin1(); // STRING is latin-1
             this->x.changeProperty(this->display, request.requestor, answer.property, request.target, 8, PropModeReplace, reinterpret_cast<const unsigned char*>(text.constData()), static_cast<int>(text.size()));
+        }
         else
             answer.property = None;
         this->x.sendEvent(this->display, request.requestor, False, 0, &reply);
     }
 
-    // The text of the new owner (INCR transfers, larger than a request, are skipped)
-    _cold void xdesk::platform::X11Clipboard::read(void)
+    _cold QByteArray xdesk::platform::X11Clipboard::take(Atom& type)
     {
-        Atom type = 0;
+        QByteArray bytes;
         int format = 0;
         unsigned long items = 0;
         unsigned long after = 0;
         unsigned char* data = nullptr;
+
+        type = 0;
+        if (this->x.getProperty(this->display, this->window, this->property, 0, CLIP_READ / 4 + 1, True, AnyPropertyType, &type, &format, &items, &after, &data) != Success) return bytes;
+        if (data && format == 8) bytes = QByteArray(reinterpret_cast<const char*>(data), static_cast<qsizetype>(items));
+        if (data) this->x.free(data);
+        return bytes;
+    }
+
+    // The text of the new owner: at once, or in parts when it is bigger than a request (INCR)
+    _cold void xdesk::platform::X11Clipboard::read(void)
+    {
+        Atom type = 0;
+        const QByteArray bytes = this->take(type);
+
+        this->incoming = type == this->incr; // the property removed: the owner sends the first part
+        this->parts.clear();
+        if (!this->incoming) this->deliver(type, bytes);
+    }
+
+    _cold void xdesk::platform::X11Clipboard::deliver(const Atom type, const QByteArray& bytes)
+    {
         QString text;
 
-        if (this->x.getProperty(this->display, this->window, this->property, 0, CLIP_MAX, True, AnyPropertyType, &type, &format, &items, &after, &data) != Success) return;
-        if (data && format == 8 && (type == this->utf8 || type == XA_STRING)) text = QString::fromUtf8(reinterpret_cast<const char*>(data), static_cast<qsizetype>(items));
-        if (data) this->x.free(data);
+        if (type == this->utf8) text = QString::fromUtf8(bytes);
+        else if (type == XA_STRING) text = QString::fromLatin1(bytes);
         if (text.isEmpty() || !this->owner) return;
         QMetaObject::invokeMethod(this->owner.data(), [target = this->owner, text]() {if (target) target->received_(text);}, Qt::QueuedConnection);
     }
@@ -268,7 +311,7 @@ File Description:
 // Set by a remote session: owned at once, no changed() for it
 void xdesk::platform::Clipboard::setText(const QString& text)
 {
-    const QString value = text.left(CLIP_MAX);
+    const QString& value = text;
 
     if (value.isEmpty()) return;
     this->_last = value;
@@ -286,7 +329,7 @@ void xdesk::platform::Clipboard::setText(const QString& text)
 
 QString xdesk::platform::Clipboard::text(void) const
 {
-    if (this->_backend == "qt") return QGuiApplication::clipboard()->text().left(CLIP_MAX);
+    if (this->_backend == "qt") return QGuiApplication::clipboard()->text();
     return this->_last;
 }
 
@@ -299,7 +342,7 @@ void xdesk::platform::Clipboard::received_(const QString& text)
 
 void xdesk::platform::Clipboard::onQt_(void)
 {
-    const QString text = QGuiApplication::clipboard()->text().left(CLIP_MAX);
+    const QString text = QGuiApplication::clipboard()->text();
 
     this->received_(text);
 }

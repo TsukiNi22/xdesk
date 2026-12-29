@@ -237,3 +237,13 @@ TEST(KeyPlan, APacedTextIsReceivedWholeByASlowReader)
         EXPECT_EQ(reader.received, steps(plan(layout, us, text))) << "us: " << us;
     }
 }
+
+// What the keyboard cannot type is counted (the sender is told), never dropped silently
+TEST(KeyPlan, CountsTheCharactersItCannotType)
+{
+    qsizetype lost = 0;
+
+    const QList<KeyTap> taps = xdesk::platform::plan_text_us(QString::fromUtf8("a\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80z"), &lost);
+    EXPECT_EQ(taps.size(), 2);
+    EXPECT_EQ(lost, 3);
+}

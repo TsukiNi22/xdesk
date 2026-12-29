@@ -41,6 +41,10 @@ xdesk::platform::XTestInjector::~XTestInjector()
 {
     if (!this->_display) return;
     this->releaseAll();
+    for (const int code: std::as_const(this->_spare)) { // the layout as it was
+        KeySym none[2] = {NoSymbol, NoSymbol};
+        XChangeKeyboardMapping(DISPLAY, code, 2, none, 1);
+    }
     XCloseDisplay(DISPLAY);
 }
 
@@ -143,16 +147,45 @@ void xdesk::platform::XTestInjector::key(const QString& code, const bool down)
     XFlush(DISPLAY);
 }
 
-void xdesk::platform::XTestInjector::text(const QString& text)
+int xdesk::platform::XTestInjector::spare_(const unsigned long keysym)
+{
+    KeySym symbols[2] = {keysym, keysym}; // twice: a lone letter would get its other case on the shift level
+    int code = this->_spare.value(keysym, 0);
+
+    if (code != 0) return code;
+    if (!this->_scanned) {
+        int min = 0;
+        int max = 0;
+        int per = 0;
+        XDisplayKeycodes(DISPLAY, &min, &max);
+        KeySym* map = XGetKeyboardMapping(DISPLAY, static_cast<KeyCode>(min), max - min + 1, &per);
+        for (int i = min; map && i <= max; ++i)
+            if (std::all_of(map + (i - min) * per, map + (i - min + 1) * per, [](const KeySym s) {return s == NoSymbol;})) this->_free.append(i);
+        if (map) XFree(map);
+        this->_scanned = true;
+    }
+    if (!this->_free.isEmpty()) code = this->_free.takeLast();
+    else if (!this->_spareOrder.isEmpty()) code = this->_spare.take(this->_spareOrder.takeFirst()); // the oldest given again
+    else return 0;
+    XChangeKeyboardMapping(DISPLAY, code, 2, symbols, 1);
+    XSync(DISPLAY, False);
+    this->_spare.insert(keysym, code);
+    this->_spareOrder.append(keysym);
+    return code;
+}
+
+qsizetype xdesk::platform::XTestInjector::text(const QString& text)
 {
     const QList<uint> chars = text.toUcs4();
     const KeyCode altgr = this->_display ? XKeysymToKeycode(DISPLAY, 0xfe03) : 0; // ISO_Level3_Shift
 
-    if (!this->_display) return;
+    qsizetype lost = 0;
+
+    if (!this->_display) return chars.size();
     for (qsizetype i = 0; i < chars.size(); ++i) {
         const uint ucs = chars[i];
         const KeySym keysym = (ucs < 0x100) ? static_cast<KeySym>(ucs) : static_cast<KeySym>(0x01000000 | ucs);
-        const KeyCode keycode = XKeysymToKeycode(DISPLAY, keysym);
+        KeyCode keycode = XKeysymToKeycode(DISPLAY, keysym);
         int level = -1;
 
         if (ucs == '\r' && i + 1 < chars.size() && chars[i + 1] == '\n') continue; // "\r\n": one Enter
@@ -162,11 +195,14 @@ void xdesk::platform::XTestInjector::text(const QString& text)
             this->keycode_(evdev + KEYCODE_OFFSET, false);
             continue;
         }
-        if (keycode == 0) continue; // not on the current layout
         // Level of the keysym on its key: 0 plain, 1 shift, 2 altgr, 3 altgr + shift (altgr needs its key on the layout)
-        for (int l = 0; l < 4 && level < 0; ++l)
+        for (int l = 0; keycode != 0 && l < 4 && level < 0; ++l)
             if (XkbKeycodeToKeysym(DISPLAY, keycode, 0, static_cast<unsigned int>(l)) == keysym && (l < 2 || altgr != 0)) level = l;
-        if (level < 0) level = 0;
+        if (level < 0) { // not on the current layout: a free key is given to it
+            keycode = static_cast<KeyCode>(this->spare_(keysym));
+            if (keycode == 0) {lost++; continue;}
+            level = 0;
+        }
         if (level & 1) this->keycode_(42 + KEYCODE_OFFSET, true);
         if (level >= 2) this->keycode_(altgr, true);
         this->keycode_(keycode, true);
@@ -175,9 +211,10 @@ void xdesk::platform::XTestInjector::text(const QString& text)
         if (level & 1) this->keycode_(42 + KEYCODE_OFFSET, false);
     }
     XFlush(DISPLAY);
+    return lost;
 }
 
-void xdesk::platform::XTestInjector::releaseAll(void)
+void xdesk::platform::XTestInjector::releaseAll(const bool)
 {
     if (!this->_display) return;
     for (const int keycode: this->_keys)

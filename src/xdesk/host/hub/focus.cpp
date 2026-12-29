@@ -28,7 +28,7 @@ void xdesk::host::Host::setPanelFocused(const bool focused)
     if (focused == this->_panelFocused) return;
     this->_panelFocused = focused;
     if (!focused) this->endFocus_(""); // every viewer controls again: nothing to ask
-    if (focused && this->_injector && this->_focusOverride.isEmpty()) this->_injector->releaseAll();
+    if (focused && this->_focusOverride.isEmpty()) this->dropInput_();
     for (Session* s: this->_sessions)
         s->setControlPaused(focused && s->id() != this->_focusOverride);
     this->sendInputState_(); // the viewers show why their clicks do nothing meanwhile
@@ -41,10 +41,21 @@ void xdesk::host::Host::localPanelInput(void)
     if (this->_focusOverride.isEmpty() && this->_focusRequest.isEmpty()) return;
     if (asking) asking->sendJson({{"t", "info"}, {"text", "Someone uses the xdesk panel on the computer: the control is paused again"}});
     this->endFocus_("Someone uses the panel on this PC: the remote control is paused again");
-    if (this->_injector) this->_injector->releaseAll();
+    this->dropInput_();
     for (Session* s: this->_sessions)
         s->setControlPaused(this->_panelFocused);
     this->sendInputState_();
+}
+
+// The person at the computer comes first: keys up, a text being typed is dropped and its senders are told
+void xdesk::host::Host::dropInput_(void)
+{
+    const bool typing = this->_injector && this->_injector->typing();
+
+    if (this->_injector) this->_injector->releaseAll();
+    if (!typing) return;
+    for (Session* s: std::as_const(this->_sessions))
+        if (s->mode() == "control") s->sendJson({{"t", "info"}, {"text", "The end of your text was not typed: the person at the computer took over"}});
 }
 
 void xdesk::host::Host::refuseFocusRequest(void)

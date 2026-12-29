@@ -132,3 +132,42 @@ TEST(Ansi, QrCodeInAsciiHasSquareModules)
     EXPECT_EQ(lines.first().size(), lines.size() * 2); // 2 cells per module, 1 line per module
     EXPECT_TRUE(lines.first().startsWith("####")); // quiet zone (light)
 }
+
+// A terminal is read by blocks: cut anywhere, nothing of what was typed or pasted is lost or broken
+TEST(Ansi, KeepsCutCharactersAndPastesForTheNextRead)
+{
+    const QByteArray typed = "h\xc3\xa9 \xe2\x82\xac \xf0\x9f\x98\x80 e\xcc\x81\x1b[200~line \xc3\xa0 \xe2\x82\xac\nsecond\x1b[201~z\x1b\xc3\xa9";
+
+    for (qsizetype cut = 1; cut < typed.size(); ++cut) {
+        QByteArray pending;
+        QByteArray read;
+        QString text;
+        for (const QByteArray& part: {typed.left(cut), typed.mid(cut)}) {
+            pending += part;
+            const QByteArray ready = xdesk::ui::tty::take_input(pending);
+            read += ready;
+            for (const QByteArray& key: xdesk::ui::tty::split_keys(ready)) {
+                if (xdesk::ui::tty::key_name(key) == "paste") text += QString::fromUtf8(xdesk::ui::tty::paste_text(key));
+                EXPECT_FALSE(QString::fromUtf8(key).contains(QChar(0xFFFD))) << "cut at " << cut;
+            }
+        }
+        EXPECT_EQ(read, typed) << "cut at " << cut;
+        EXPECT_TRUE(pending.isEmpty()) << "cut at " << cut;
+        EXPECT_EQ(text, QString::fromUtf8("line \xc3\xa0 \xe2\x82\xac\nsecond")) << "cut at " << cut;
+    }
+}
+
+TEST(Ansi, AMebibytePasteReadByBlocksStaysOnePaste)
+{
+    const QByteArray body = QByteArray("\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80 text\n").repeated(70000);
+    const QByteArray typed = "\x1b[200~" + body + "\x1b[201~";
+    QByteArray pending;
+    QList<QByteArray> keys;
+
+    for (qsizetype at = 0; at < typed.size(); at += 4095) {
+        pending += typed.mid(at, 4095);
+        keys += xdesk::ui::tty::split_keys(xdesk::ui::tty::take_input(pending));
+    }
+    ASSERT_EQ(keys.size(), 1);
+    EXPECT_EQ(xdesk::ui::tty::paste_text(keys[0]), body);
+}

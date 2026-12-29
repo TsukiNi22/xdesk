@@ -71,8 +71,8 @@ function termSequence(code, tm) {
 }
 
 function sendTermBytes(tm, text) {
-    if (!text || tm.exited) return;
-    sendBin(concat(new Uint8Array([BIN.TermData, tm.id]), new TextEncoder().encode(text)));
+    if (!text || tm.exited) return false;
+    return sendBin(concat(new Uint8Array([BIN.TermData, tm.id]), new TextEncoder().encode(text)));
 }
 
 // A key with the modifiers that are on (the screen: key events, a terminal: its bytes)
@@ -251,17 +251,38 @@ function activate(b) {
 */
 const lineInput = $("lineInput");
 
+/* A line sent is kept until the computer confirms it: a ping follows it, its pong comes back once everything before it
+ * was handled. The connection lost in between: the text is back in the field, never lost silently
+*/
+let sentLines = []; // {ts, text}
+
+function confirmLines(ts) {
+    sentLines = sentLines.filter((line) => line.ts > ts);
+}
+
+function restoreLines() {
+    if (!sentLines.length) return;
+    lineInput.value = sentLines.map((line) => line.text).join("") + lineInput.value;
+    sentLines = [];
+    toast(t("lineNotConfirmed"), 6000);
+}
+
 function sendLine() {
     const text = lineInput.value;
     if (!text) {pressKey("Enter"); return;}
+    let sent = false;
     if (state.activeTab === "screen") {
         if (!ensureControl()) return;
-        sendText(text);
+        sent = sendText(text);
     } else {
         const tm = activeTerm();
         if (!tm || tm.exited) return;
-        sendTermBytes(tm, text);
+        sent = sendTermBytes(tm, text);
     }
+    if (!sent) {toast(t("lineNotSent"), 6000); return;} // the text stays in the field
+    const ts = performance.now();
+    sentLines.push({ts: ts, text: text});
+    sendJson({t: "ping", ts: ts});
     releaseOneShot();
     lineInput.value = "";
 }

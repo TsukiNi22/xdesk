@@ -99,21 +99,29 @@ void xdesk::platform::SendInputInjector::key(const QString& code, const bool dow
     SendInput(1, &input, sizeof(INPUT));
 }
 
-void xdesk::platform::SendInputInjector::text(const QString& text)
+qsizetype xdesk::platform::SendInputInjector::text(const QString& text)
 {
-    // UTF-16 units sent as unicode key strokes (any character, whatever the layout)
-    for (const QChar c: text) {
+    qsizetype lost = 0;
+
+    // UTF-16 units sent as unicode key strokes (any character, whatever the layout); Enter and Tab as their keys
+    // (most programs ignore a line feed sent as a character)
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        const QChar c = text[i];
         INPUT inputs[2] = {};
+
+        if (c == '\r' && i + 1 < text.size() && text[i + 1] == '\n') continue; // "\r\n": one Enter
         inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].ki.wScan = c.unicode();
-        inputs[0].ki.dwFlags = KEYEVENTF_UNICODE;
+        if (c == '\r' || c == '\n') inputs[0].ki.wVk = VK_RETURN;
+        else if (c == '\t') inputs[0].ki.wVk = VK_TAB;
+        else {inputs[0].ki.wScan = c.unicode(); inputs[0].ki.dwFlags = KEYEVENTF_UNICODE;}
         inputs[1] = inputs[0];
-        inputs[1].ki.dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP;
-        SendInput(2, inputs, sizeof(INPUT));
+        inputs[1].ki.dwFlags |= KEYEVENTF_KEYUP;
+        if (SendInput(2, inputs, sizeof(INPUT)) != 2) lost++; // refused: an administrator window
     }
+    return lost;
 }
 
-void xdesk::platform::SendInputInjector::releaseAll(void)
+void xdesk::platform::SendInputInjector::releaseAll(const bool)
 {
     const QSet<QString> keys = this->_keys;
     const QSet<int> buttons = this->_buttons;

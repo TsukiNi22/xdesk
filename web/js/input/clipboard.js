@@ -6,6 +6,7 @@
 //  auto (default, can be turned off): a copy on the computer lands in this clipboard, a copy here lands on the computer
 //  (read when the page gets the focus back, at a Ctrl+V on the screen, or by the app); the buttons force one way
 
+const CLIP_MAX = 1048576; // characters (the computer refuses more)
 const clip = {auto: load("clipAuto") !== "0", shared: "", waiting: null, pasteTimer: 0};
 
 function clipAllowed() {return state.status === "active" && !!state.perms.clipboard;}
@@ -43,8 +44,9 @@ async function readLocal() {
 
 function sendClip(text) {
     if (!clipAllowed() || !text || text === clip.shared) return false;
+    if (text.length > CLIP_MAX) {toast(t("clipTooBig"), 6000); return false;}
+    if (!sendJson({t: "clip", text: text})) return false;
     clip.shared = text;
-    sendJson({t: "clip", text: text});
     return true;
 }
 
@@ -117,6 +119,5 @@ $("clipSendBtn").addEventListener("click", async () => {
     if (text === null) text = window.prompt(t("pastePrompt"), "") || ""; // the browser refused: pasted by hand
     if (!text) {toast(t("clipEmpty")); return;}
     clip.shared = "";
-    sendClip(text);
-    toast(t("clipSent"));
+    if (sendClip(text)) toast(t("clipSent"));
 });

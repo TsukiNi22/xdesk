@@ -30,6 +30,8 @@ File Description:
     #include <QString>                                       // QString
     #include <QSize>                                         // QSize
     #include <QSet>                                          // QSet
+    #include <QHash>                                         // QHash
+    #include <QList>                                         // QList
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//
@@ -42,6 +44,10 @@ class XTestInjector final: public IInputInjector {
         QSize _root; // X root window size
         QSet<int> _keys; // X keycodes down
         QSet<int> _buttons; // X buttons down
+        QHash<unsigned long, int> _spare; // keysym missing on the layout -> free keycode given to it
+        QList<unsigned long> _spareOrder; // oldest first
+        QList<int> _free; // keycodes without any keysym
+        bool _scanned = false; // _free filled
         int _wheelY = 0; // remainder (120 = one notch)
         int _wheelX = 0;
         QString _error = "";
@@ -49,6 +55,7 @@ class XTestInjector final: public IInputInjector {
         // ---------- Pre-Function -------- //
         _hot void keycode_(const int keycode, const bool down);
         _hot void click_(const int button, const int count);
+        _cold int spare_(const unsigned long keysym); // keycode typing this keysym (0: none left)
 
     public:
         // ---------- Pre-Function -------- //
@@ -57,8 +64,8 @@ class XTestInjector final: public IInputInjector {
         _hot void mouseButton(const net::MouseButton button, const bool down) override;
         _hot void mouseWheel(const int dx, const int dy) override;
         _hot void key(const QString& code, const bool down) override;
-        _hot void text(const QString& text) override;
-        _cold void releaseAll(void) override;
+        _hot _nodiscard qsizetype text(const QString& text) override;
+        _cold void releaseAll(const bool keepText = false) override;
 
         // ------------ Function ---------- //
         /* getter */

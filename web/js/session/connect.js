@@ -153,6 +153,7 @@ function connect() {
         closeLanes();
         bridgeSend({t: "stop"});
         releaseAll();
+        restoreLines();
         if (state.closedByUs || state.gotBye) return;
         if (state.status === "active" || state.status === "pending" || state.status === "connecting") showClosed(t("closedTitle"), t("lostText"), false);
     };
@@ -167,10 +168,15 @@ function closeSocket() {
     state.ws = null;
 }
 
+// false: not connected, nothing left this page (the caller keeps what it had to send)
 function sendJson(obj) {
-    if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send(JSON.stringify(obj));
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+    state.ws.send(JSON.stringify(obj));
+    return true;
 }
 
 function sendBin(bytes) {
-    if (state.ws && state.ws.readyState === WebSocket.OPEN) state.ws.send(bytes);
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+    state.ws.send(bytes);
+    return true;
 }

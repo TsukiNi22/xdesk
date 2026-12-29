@@ -79,6 +79,7 @@ class Session: public QObject {
         net::WebSocket* _ws = nullptr; // owned
         QString _sid; // random session id (not _id: moc uses that name)
         State _state = State::Handshake;
+        bool _kicked = false; // ended by the host
         net::ClientKind _kind = net::ClientKind::Web;
         QString _name = "[None]"; // device name sent by the client
         QString _os = "[None]";
@@ -113,6 +114,7 @@ class Session: public QObject {
         void sendChallenge(const QString& hostName, const QByteArray& salt, const bool knownDevice);
         void accept(const Permissions& perms, const QJsonObject& extra); // welcome
         void deny(const QString& reason); // auth refused, closed
+        _cold _nodiscard inline bool kicked(void) const {return this->_kicked;};
         void kick(const QString& reason, const bool banned = false); // bye, closed
         void setPermissions(const Permissions& perms); // perms message
         void setState(const State state);

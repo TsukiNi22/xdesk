@@ -51,7 +51,7 @@ _hot static xdesk::platform::KeyTap press(const xdesk::platform::LayoutKey& key)
 //----------------------------------------------------------------//
 /* FUNCTION */
 
-QList<xdesk::platform::KeyTap> xdesk::platform::plan_text(const XkbLayout& layout, const QString& text)
+QList<xdesk::platform::KeyTap> xdesk::platform::plan_text(const XkbLayout& layout, const QString& text, qsizetype* lost)
 {
     // Dead keys of xkb for the combining marks (a decomposed character: the dead key, then its base letter)
     static const QHash<uint, uint> DEAD = {{0x300, 0xfe50}, {0x301, 0xfe51}, {0x302, 0xfe52}, {0x303, 0xfe53}, {0x308, 0xfe57}, {0x30A, 0xfe58}, {0x327, 0xfe5b}};
@@ -78,7 +78,7 @@ QList<xdesk::platform::KeyTap> xdesk::platform::plan_text(const XkbLayout& layou
         bool typeable = true;
         for (const QChar digit: hex)
             typeable = typeable && layout.find(digit.unicode()).has_value();
-        if (!typeable) continue;
+        if (!typeable) {if (lost) ++*lost; continue;}
         taps.append({{KEY_LEFTCTRL, true}, {KEY_LEFTSHIFT, true}, {KEY_U, true}, {KEY_U, false}, {KEY_LEFTSHIFT, false}, {KEY_LEFTCTRL, false}});
         for (const QChar digit: hex)
             taps.append(press(*layout.find(digit.unicode())));
@@ -87,7 +87,7 @@ QList<xdesk::platform::KeyTap> xdesk::platform::plan_text(const XkbLayout& layou
     return taps;
 }
 
-QList<xdesk::platform::KeyTap> xdesk::platform::plan_text_us(const QString& text)
+QList<xdesk::platform::KeyTap> xdesk::platform::plan_text_us(const QString& text, qsizetype* lost)
 {
     QList<KeyTap> taps;
 
@@ -97,9 +97,9 @@ QList<xdesk::platform::KeyTap> xdesk::platform::plan_text_us(const QString& text
         if (c == '\r' && i + 1 < text.size() && text[i + 1] == '\n') continue;
         if (c == '\r') {taps.append(press(KEY_ENTER)); continue;}
         const std::optional<TextKey> textKey = text_key(c);
-        if (!textKey) continue;
+        if (!textKey) {if (lost && !c.isLowSurrogate()) ++*lost; continue;}
         const std::optional<KeyInfo> info = key_info(textKey->code);
-        if (!info || info->evdev <= 0) continue;
+        if (!info || info->evdev <= 0) {if (lost) ++*lost; continue;}
         taps.append(press(LayoutKey{info->evdev, textKey->shift, false}));
     }
     return taps;

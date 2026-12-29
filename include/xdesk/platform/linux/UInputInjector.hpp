@@ -52,6 +52,7 @@ class UInputInjector final: public IInputInjector {
         int _wheelX = 0;
         QString _error = "";
         XkbLayout _layout; // keys of the layout of the session (text typed as on the host keyboard)
+        bool _releaseAfter = false; // keys up once the text left to type is typed
         KeyPacer _pacer; // taps of a text not written yet (the keys sent meanwhile wait behind them)
         QTimer _paceTimer; // one tap per slot while the pacer is not empty
 
@@ -72,11 +73,12 @@ class UInputInjector final: public IInputInjector {
         _hot void mouseButton(const net::MouseButton button, const bool down) override;
         _hot void mouseWheel(const int dx, const int dy) override;
         _hot void key(const QString& code, const bool down) override;
-        _hot void text(const QString& text) override;
-        _cold void releaseAll(void) override;
+        _hot _nodiscard qsizetype text(const QString& text) override;
+        _cold void releaseAll(const bool keepText = false) override;
 
         // ------------ Function ---------- //
         /* getter */
+        _cold _nodiscard bool typing(void) const override  {return !this->_pacer.isEmpty();};
         _cold _nodiscard QString name(void) const override  {return "uinput";};
         _cold _nodiscard QString error(void) const override {return this->_error;};
 

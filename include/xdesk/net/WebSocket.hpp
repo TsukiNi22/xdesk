@@ -59,6 +59,7 @@ class WebSocket: public QObject {
         QString _clientKey; // client side: Sec-WebSocket-Key sent
         QString _path; // client side: path asked
         qint64 _maxMessage = 0; // biggest message taken (XDESK_MAX_MESSAGE by default)
+        qint64 _maxText = XDESK_MAX_CONTROL; // biggest json (text) message taken, raised once logged in
 
         // ---------- Pre-Function -------- //
         void onReadyRead_(void);
@@ -77,6 +78,7 @@ class WebSocket: public QObject {
         // ------------ Function ---------- //
         /* setter */
         inline void setMaxMessage(const qint64 bytes) {this->_maxMessage = bytes;};
+        inline void setMaxText(const qint64 bytes)    {this->_maxText = bytes;};
 
         /* getter */
         _cold _nodiscard inline bool isOpen(void) const              {return this->_open && !this->_closing;};

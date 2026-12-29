@@ -64,7 +64,7 @@ xdesk::ui::tty::Terminal::Terminal(QObject* parent)
             DWORD count = 0;
             while (ReadFile(in, buffer, sizeof(buffer), &count, nullptr) && count > 0) {
                 const QByteArray data(buffer, static_cast<qsizetype>(count));
-                QMetaObject::invokeMethod(this, [this, data]() {emit this->input(data);}, Qt::QueuedConnection);
+                QMetaObject::invokeMethod(this, [this, data]() {this->feed_(data);}, Qt::QueuedConnection);
             }
         });
         reader->setParent(this);
@@ -76,10 +76,17 @@ xdesk::ui::tty::Terminal::Terminal(QObject* parent)
             char buffer[4096];
             const ssize_t count = ::read(STDIN_FILENO, buffer, sizeof(buffer));
             if (count <= 0) {notifier->setEnabled(false); return;}
-            emit this->input(QByteArray(buffer, static_cast<qsizetype>(count)));
+            this->feed_(QByteArray(buffer, static_cast<qsizetype>(count)));
         });
         this->_reader = notifier;
     #endif
+}
+
+void xdesk::ui::tty::Terminal::feed_(const QByteArray& data)
+{
+    this->_pending += data;
+    const QByteArray ready = take_input(this->_pending);
+    if (!ready.isEmpty()) emit this->input(ready);
 }
 
 xdesk::ui::tty::Terminal::~Terminal()

@@ -52,8 +52,8 @@ using KeyTap = QList<KeyStep>; // one character (or one key): a few balanced eve
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 
-_hot _nodiscard QList<KeyTap> plan_text(const XkbLayout& layout, const QString& text); // layout loaded: its keys, dead keys, ctrl+shift+u
-_hot _nodiscard QList<KeyTap> plan_text_us(const QString& text); // layout unknown: ascii through the US layout
+_hot _nodiscard QList<KeyTap> plan_text(const XkbLayout& layout, const QString& text, qsizetype* lost = nullptr); // layout loaded: its keys, dead keys, ctrl+shift+u
+_hot _nodiscard QList<KeyTap> plan_text_us(const QString& text, qsizetype* lost = nullptr); // layout unknown: ascii through the US layout
 
 //----------------------------------------------------------------//
 /* CLASS */

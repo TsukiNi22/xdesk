@@ -73,7 +73,8 @@ void xdesk::host::Host::onControl_(Session* session, const QJsonObject& message)
     } else if (type == "term_close") {
         this->closeTerminal_(session->id(), static_cast<std::uint8_t>(message.value("id").toInt()));
     } else if (type == "clip") {
-        const QString text = message.value("text").toString().left(1 << 20);
+        const QString text = message.value("text").toString();
+        if (text.size() > XDESK_CLIP_MAX) {session->sendJson({{"t", "info"}, {"text", "Clipboard too big (more than 1048576 characters): not copied"}}); return;}
         if (!perms.clipboard || !this->_clipboard->available() || text.isEmpty() || text == this->_clipboard->text()) return;
         this->_clipboard->setText(text);
         this->sendClipboard_(text, session->id()); // the other viewers get it too
@@ -85,6 +86,7 @@ void xdesk::host::Host::onControl_(Session* session, const QJsonObject& message)
     } else if (type == "clip_get") {
         const QString text = perms.clipboard ? this->_clipboard->text() : QString();
         if (!perms.clipboard) return;
+        if (text.size() > XDESK_CLIP_MAX) {session->sendJson({{"t", "info"}, {"text", "Clipboard of the computer too big (more than 1048576 characters): not copied"}}); return;}
         session->sendJson({{"t", "clip"}, {"text", text}, {"asked", true}});
         session->setActivity("clipboard read (" + QString::number(text.size()) + " chars)");
         this->_log.info("input", session->id(), "Clipboard read by the session");
@@ -96,6 +98,7 @@ void xdesk::host::Host::sendClipboard_(const QString& text, const QString& excep
 {
     for (Session* s: std::as_const(this->_sessions)) {
         if (s->id() == except || s->state() != State::Active || !s->permissions().clipboard || !this->_clipSync.contains(s->id())) continue;
+        if (text.size() > XDESK_CLIP_MAX) {s->sendJson({{"t", "info"}, {"text", "Clipboard of the computer too big (more than 1048576 characters): not copied"}}); continue;}
         s->sendJson({{"t", "clip"}, {"text", text}});
         this->_log.info("input", s->id(), "Clipboard sent to the session (" + QString::number(text.size()) + " chars)");
     }

@@ -49,8 +49,8 @@ class SendInputInjector final: public IInputInjector {
         _hot void mouseButton(const net::MouseButton button, const bool down) override;
         _hot void mouseWheel(const int dx, const int dy) override;
         _hot void key(const QString& code, const bool down) override;
-        _hot void text(const QString& text) override;
-        _cold void releaseAll(void) override;
+        _hot _nodiscard qsizetype text(const QString& text) override;
+        _cold void releaseAll(const bool keepText = false) override;
 
         // ------------ Function ---------- //
         /* getter */

@@ -79,6 +79,7 @@ struct CodeClient {
     QString answer = ""; // "challenge" (no code) | "welcome" | "pending" | "denied" ("" = none yet)
     QJsonObject welcome;
     bool bye = false;
+    bool pong = false;
     bool closed = false;
 
     CodeClient(const std::uint16_t port, const QString& device, const QString& code, const int tries = 1)
@@ -106,6 +107,7 @@ struct CodeClient {
                 this->welcome = message;
                 this->answer = type;
             } else if (type == "pending" || type == "denied") this->answer = type;
+            else if (type == "pong") this->pong = true;
             else if (type == "bye") this->bye = true;
         });
     }
@@ -341,5 +343,24 @@ TEST(HostAccess, ABigMessageBeforeTheLoginClosesTheConnection)
     ASSERT_TRUE(wait_for([&]() {return client.answer == "challenge";}));
     client.ws->sendBinary(QByteArray(XDESK_MAX_CONTROL + 1, 'x'));
     EXPECT_TRUE(wait_for([&]() {return client.closed;}));
+    host.stop();
+}
+
+// Once logged in, a whole clipboard is one message far bigger than the control ones: the session stays
+TEST(HostAccess, BigClipboardTextKeepsTheSession)
+{
+    xdesk::host::Host host(access_config(47991, xdesk::core::Approval::Never));
+
+    host.start(false);
+    host.setSharing(true);
+
+    CodeClient client(47991, "big-clipboard", host.code().display());
+
+    ASSERT_TRUE(wait_for([&]() {return client.answer == "welcome" || client.closed;}));
+    client.send_({{"t", "clip"}, {"text", QString(200000, QChar(0x20AC))}});
+    client.send_({{"t", "ping"}, {"ts", 1}});
+    EXPECT_TRUE(wait_for([&]() {return client.pong || client.closed;}));
+    EXPECT_TRUE(client.pong);
+    EXPECT_FALSE(client.closed);
     host.stop();
 }

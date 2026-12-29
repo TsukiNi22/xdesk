@@ -42,7 +42,9 @@ File Description:
 
     /* limits */
     #define XDESK_MAX_MESSAGE (32 * 1024 * 1024) // biggest websocket message accepted (a full 4K frame)
-    #define XDESK_MAX_CONTROL (64 * 1024) // biggest json control message accepted
+    #define XDESK_MAX_CONTROL (64 * 1024) // biggest json control message accepted before the login
+    #define XDESK_CLIP_MAX (1 << 20) // characters of a clipboard text at most
+    #define XDESK_MAX_TEXT (8 * 1024 * 1024) // biggest json message once logged in (a whole clipboard, escaped)
     #define XDESK_MAX_UNPROVED 4 // connections of one address waiting for their login
     #define XDESK_CODE_MAX_FAILURES 20 // wrong tries of one code, whatever the address: a new code
     #define XDESK_RELAY_PAUSE 10000 // ms without code login from a shared local address after its wrong tries

@@ -55,7 +55,10 @@ void xdesk::host::Host::onInput_(Session* session, const QByteArray& message)
         }
         default: break;
     }
-    if (!canControl) return; // view only, panel focused, or no injector: ignored
+    if (!canControl) { // view only, panel focused, or no injector: ignored, a text is never lost silently
+        if (type == net::Binary::Text) session->sendJson({{"t", "info"}, {"text", "Your text was not typed: the remote control is off or paused"}});
+        return;
+    }
     switch (type) {
         case net::Binary::MouseMove: {
             const int x = static_cast<int>(r.u16() / scale);
@@ -95,8 +98,10 @@ void xdesk::host::Host::onInput_(Session* session, const QByteArray& message)
             break;
         }
         case net::Binary::Text: {
-            const QString text = net::cut_text(QString::fromUtf8(r.rest()));
-            this->_injector->text(text);
+            const QString whole = QString::fromUtf8(r.rest());
+            const QString text = net::cut_text(whole);
+            const qsizetype lost = this->_injector->text(text) + (whole.size() - text.size());
+            if (lost > 0) session->sendJson({{"t", "info"}, {"text", QString::number(lost) + " characters of your text could not be typed (not on the keyboard of the computer, or refused by it)"}});
             session->setActivity("text \"" + text.left(40) + "\"");
             this->_log.info("input", session->id(), "Text typed (" + QString::number(text.size()) + " chars)", {{"text", text}});
             break;

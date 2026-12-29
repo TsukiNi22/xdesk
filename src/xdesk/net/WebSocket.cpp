@@ -170,7 +170,7 @@ void xdesk::net::WebSocket::parseFrames_(void)
                 if (this->_fragments.size() > this->_maxMessage) {this->close(1009, "Message too big"); return;}
                 if (!fin) break;
                 if (this->_fragmentOpcode == OP_TEXT) {
-                    if (this->_fragments.size() > XDESK_MAX_CONTROL) {this->close(1009, "Control message too big"); return;}
+                    if (this->_fragments.size() > this->_maxText) {this->close(1009, "Control message too big"); return;}
                     emit this->textReceived(QString::fromUtf8(this->_fragments));
                 } else emit this->binaryReceived(this->_fragments);
                 this->_fragments.clear();

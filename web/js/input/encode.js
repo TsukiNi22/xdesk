@@ -70,13 +70,15 @@ const TEXT_TOTAL = 16384; // characters of a whole text (more would type for min
 function sendText(text) {
     // In pieces: the host types 4096 characters of a message at most (Array.from: never in the middle of an emoji)
     const chars = Array.from(text || "");
+    let sent = chars.length > 0;
     const total = Math.min(chars.length, TEXT_TOTAL);
     if (chars.length > TEXT_TOTAL) toast(t("textCut"), 6000);
     for (let i = 0, end = 0; i < total; i = end) {
         end = Math.min(i + TEXT_CHUNK, total);
         if (end < total && chars[end - 1] === "\r" && chars[end] === "\n") end--; // "\r\n" cut in two = two Enters
-        sendBin(concat(new Uint8Array([BIN.Text]), new TextEncoder().encode(chars.slice(i, end).join(""))));
+        sent = sendBin(concat(new Uint8Array([BIN.Text]), new TextEncoder().encode(chars.slice(i, end).join("")))) && sent;
     }
+    return sent;
 }
 
 function releaseAll() {
