@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
-## v1.9.7 - 2026-12-25
+## v1.9.7 - 2026-12-29
 ### Changed
 - DEB and Arch packages are not published for this version (they do not install on Debian / Arch): RPM and Windows files only
 
@@ -31,6 +31,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Login tries are also counted per code; a shared local address is paused instead of banned
 - The forwarded client address is read only while the Cloudflare tunnel runs
 - Android: a link to another computer asks for confirmation
+- Sent text arrives whole (typing, paste, terminal, clipboard, big ones included), or the sender is told why not
+- Web page: the line being typed is kept when the connection drops
+- Windows host: Enter and Tab of a sent text work in applications
+- No crash when sharing stops while viewers are connected
+- The terminal front-end and the window show the host identity the same way; texts no longer cut in narrow views and on phones
+
+### Added
+- A lost connection comes back by itself for a trusted device (window, terminal, web page, phone app), with the delay on screen
 
 ## v1.9.6 - 2026-12-24
 ### Fixed
