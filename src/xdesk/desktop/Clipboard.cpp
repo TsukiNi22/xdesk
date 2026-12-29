@@ -254,8 +254,7 @@ File Description:
         else if (request.target == this->utf8 || request.target == XA_STRING) {
             if (request.target == XA_STRING) text = QString::fromUtf8(text).toLatin1(); // STRING is latin-1
             this->x.changeProperty(this->display, request.requestor, answer.property, request.target, 8, PropModeReplace, reinterpret_cast<const unsigned char*>(text.constData()), static_cast<int>(text.size()));
-        }
-        else
+        } else
             answer.property = None;
         this->x.sendEvent(this->display, request.requestor, False, 0, &reply);
     }

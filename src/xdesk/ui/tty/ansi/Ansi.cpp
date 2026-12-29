@@ -195,7 +195,7 @@ QByteArray xdesk::ui::tty::take_input(QByteArray& pending)
 
     if (paste >= 0 && pending.indexOf("\x1b[201~", paste) < 0) keep = paste; // paste not ended
     else {
-        for (qsizetype n = std::min(BEGIN.size() - 1, size); n >= 3 && keep == size; --n) // its start marker cut in two
+        for (qsizetype n = std::min(BEGIN.size() - 1, size); n >= 1 && keep == size; --n) // its start marker cut in two (a lone Esc too: flushed by the reader)
             if (pending.endsWith(BEGIN.left(n))) keep = size - n;
         for (qsizetype i = size - 1; keep == size && i >= 0 && i >= size - 4; --i) { // a utf-8 character cut in two
             const unsigned char c = static_cast<unsigned char>(pending[i]);

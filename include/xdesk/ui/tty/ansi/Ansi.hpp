@@ -177,6 +177,7 @@ class Terminal: public QObject {
         void* _reader = nullptr; // reader thread (Windows) / socket notifier (Unix)
         QVector<QByteArray> _shown; // rows on the screen (only the changed ones are written again)
         QByteArray _pending; // end of the last read not complete yet (take_input)
+        QTimer _flush; // nothing followed: what was kept was complete (the Esc key)
 
         // ---------- Pre-Function -------- //
         _hot void feed_(const QByteArray& data);

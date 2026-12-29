@@ -78,7 +78,7 @@ class UInputInjector final: public IInputInjector {
 
         // ------------ Function ---------- //
         /* getter */
-        _cold _nodiscard bool typing(void) const override  {return !this->_pacer.isEmpty();};
+        _cold _nodiscard bool typing(void) const override   {return !this->_pacer.isEmpty();};
         _cold _nodiscard QString name(void) const override  {return "uinput";};
         _cold _nodiscard QString error(void) const override {return this->_error;};
 

@@ -45,6 +45,12 @@ File Description:
 xdesk::ui::tty::Terminal::Terminal(QObject* parent)
 : QObject(parent)
 {
+    this->_flush.setSingleShot(true);
+    QObject::connect(&this->_flush, &QTimer::timeout, this, [this]() {
+        const QByteArray left = this->_pending;
+        this->_pending.clear();
+        emit this->input(left);
+    });
     this->_size = this->size();
     this->_caps = detect_capabilities();
     QObject::connect(&this->_poll, &QTimer::timeout, this, [this]() {
@@ -84,9 +90,12 @@ xdesk::ui::tty::Terminal::Terminal(QObject* parent)
 
 void xdesk::ui::tty::Terminal::feed_(const QByteArray& data)
 {
+    this->_flush.stop();
     this->_pending += data;
     const QByteArray ready = take_input(this->_pending);
     if (!ready.isEmpty()) emit this->input(ready);
+    // Shorter than a paste: a cut character or sequence, or the Esc key itself
+    if (!this->_pending.isEmpty() && this->_pending.size() < 6) this->_flush.start(50);
 }
 
 xdesk::ui::tty::Terminal::~Terminal()

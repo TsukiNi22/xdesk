@@ -120,12 +120,13 @@ void xdesk::host::Host::stopStream_(void)
     QEventLoop loop;
 
     // The capture may wait for the ui thread (Qt grab): keep processing events while the thread stops
+    // Forgotten first: a session closing while we wait here must not reach a stream being destroyed
     if (this->_stream) QMetaObject::invokeMethod(this->_stream, &Stream::stop, Qt::QueuedConnection);
+    this->_stream = nullptr;
     QObject::connect(&this->_streamThread, &QThread::finished, &loop, &QEventLoop::quit);
     this->_streamThread.quit();
     QTimer::singleShot(3000, &loop, &QEventLoop::quit);
     if (this->_streamThread.isRunning()) loop.exec();
-    this->_stream = nullptr;
     if (this->_injector) this->_injector->releaseAll();
     this->_injector.reset();
     this->_captureBackend = "";

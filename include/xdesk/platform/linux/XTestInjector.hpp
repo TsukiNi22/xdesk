@@ -29,9 +29,9 @@ File Description:
     #include "../../desktop/input/IInputInjector.hpp"        // xdesk::platform::IInputInjector
     #include <QString>                                       // QString
     #include <QSize>                                         // QSize
-    #include <QSet>                                          // QSet
     #include <QHash>                                         // QHash
     #include <QList>                                         // QList
+    #include <QSet>                                          // QSet
 
 namespace xdesk::platform { // namespace start
 //----------------------------------------------------------------//
