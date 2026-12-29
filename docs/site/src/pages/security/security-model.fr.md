@@ -12,7 +12,7 @@ Chaque connexion est en TLS 1.3 de bout en bout avec un échange de clés post-q
 
 | Couche | Quoi |
 |---|---|
-| Transport | TLS 1.3 seulement, échange de clés hybride `X25519MLKEM768` en premier (OpenSSL >= 3.5) ; les clients natifs refusent tout ce qui n'est pas post-quantique |
+| Transport | TLS 1.3 seulement, échange de clés hybride `X25519MLKEM768` en premier (OpenSSL >= 3.5) ; les clients natifs refusent tout ce qui n'est pas post-quantique. Avec un OpenSSL plus ancien (les builds Windows embarquent 3.2), l'échange est X25519 seul, et un viewer Linux natif ne peut pas joindre un tel hôte : utilisez le navigateur |
 | Identité de l'hôte | certificat ECDSA P-256 auto-signé, épinglé par les clients natifs à la première connexion ; une identité changée est refusée |
 | Preuve du code (natif) | `HMAC(Argon2id(code, sel), transcript)`, transcript = nonces + `sha256(certificat)` : pas de force brute hors ligne, pas de relais par un homme du milieu |
 | Authentification mutuelle | l'hôte répond avec sa propre preuve : un faux hôte est détecté |
