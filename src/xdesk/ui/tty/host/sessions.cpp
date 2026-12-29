@@ -53,7 +53,7 @@ void xdesk::ui::tty::HostTui::drawSessions_(const QRect& area)
 
     this->_canvas.text(inside.left(), y++, fit("DEVICE", 24) + " " + fit("CLIENT", 6) + " " + fit("ADDRESS", 16) + " " + fit("STATE", 9) + " " + fit("RIGHTS", 7) + " " + fit("FPS", 4) + " " + fit("LAT.", 6) + " " + fit("KBIT/S", 7) + " SINCE", st(BORDER_TEXT, QColor(), true), inside.width());
     if (sessions.isEmpty()) {
-        this->_canvas.text(inside.left(), y, "No session yet: give the code and an address of the Overview page (or its QR code)", st(MUTED), inside.width());
+        this->_canvas.text(inside.left(), y, "No session yet: give an address and the code of the Overview page", st(MUTED), inside.width());
         return;
     }
     for (int i = first; i < first + listRows && i < sessions.size(); ++i, ++y) {

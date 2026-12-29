@@ -71,12 +71,12 @@ QWidget* xdesk::ui::gui::ViewerWindow::buildConnect_(void)
     layout->addWidget(title);
     layout->addWidget(hint);
     this->_host = new QLineEdit();
-    this->_host->setPlaceholderText("192.168.1.20, my-pc.tailnet.ts.net, bore.pub...");
+    this->_host->setPlaceholderText("192.168.1.20 or my-pc.ts.net");
     this->_port = new QSpinBox();
     this->_port->setRange(1, 65535);
     this->_port->setValue(XDESK_DEFAULT_PORT);
     this->_code = new QLineEdit();
-    this->_code->setPlaceholderText("K7F-29Q-XM4 (empty for a trusted device)");
+    this->_code->setPlaceholderText("empty if trusted");
     this->_code->setObjectName("codeInput");
     this->_remember = new QCheckBox("Remember this device (the host decides to trust it)");
     this->_remember->setChecked(true);
@@ -103,6 +103,7 @@ QWidget* xdesk::ui::gui::ViewerWindow::buildConnect_(void)
     layout->addLayout(foundHead);
     this->_found = new QListWidget();
     this->_found->setMaximumHeight(150);
+    this->_found->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); // a long name is cut with "...", whole in its tooltip
     layout->addWidget(this->_found);
     layout->addSpacing(6);
     layout->addWidget(themes);
@@ -133,6 +134,7 @@ void xdesk::ui::gui::ViewerWindow::loadRecent_(void)
     for (QJsonObject::const_iterator it = hosts.constBegin(); it != hosts.constEnd(); ++it) {
         const QJsonObject entry = it.value().toObject();
         QListWidgetItem* item = new QListWidgetItem(Theme::icon(entry.contains("secret") ? "shield" : "screen"), entry.value("name").toString(it.key()) + "   " + it.key() + (entry.contains("secret") ? "   (trusted device)" : ""));
+        item->setToolTip(item->text());
         item->setData(Qt::UserRole, it.key().section(':', 0, -2));
         item->setData(Qt::UserRole + 1, it.key().section(':', -1).toInt());
         this->_found->addItem(item);
@@ -151,6 +153,7 @@ void xdesk::ui::gui::ViewerWindow::scan_(void)
             if (!self) return;
             for (const net::Discovered& d: found) {
                 QListWidgetItem* item = new QListWidgetItem(Theme::icon("scan"), d.name + "   " + d.host + ":" + QString::number(d.port) + "   id " + d.fingerprint);
+                item->setToolTip(item->text());
                 item->setData(Qt::UserRole, d.host);
                 item->setData(Qt::UserRole + 1, d.port);
                 self->_found->insertItem(0, item);

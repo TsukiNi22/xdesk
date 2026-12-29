@@ -56,8 +56,8 @@ void xdesk::ui::tty::HostTui::drawOverview_(const QRect& area)
 
     // Sharing: state, code and its lifetime, identity
     inside = this->card_(QRect(1, y, leftW, 7), "Sharing");
-    if (on) this->_canvas.text(inside.left(), inside.top(), "● ON   anyone with the code and an address can ask to connect", st(GOOD, QColor(), true), inside.width());
-    else this->_canvas.text(inside.left(), inside.top(), "○ OFF  nobody can connect (s or the OFF pill to start)", st(BAD, QColor(), true), inside.width());
+    if (on) this->_canvas.text(inside.left(), inside.top(), "● ON   anyone with the code can ask to connect", st(GOOD, QColor(), true), inside.width());
+    else this->_canvas.text(inside.left(), inside.top(), "○ OFF  nobody can connect (s: start)", st(BAD, QColor(), true), inside.width());
     this->_canvas.text(inside.left(), inside.top() + 2, "Code", st(MUTED));
     if (on) {
         const int left = code.secondsLeft();
@@ -65,7 +65,7 @@ void xdesk::ui::tty::HostTui::drawOverview_(const QRect& area)
         int x = this->_canvas.text(inside.left() + 10, inside.top() + 2, " " + QString(code.display()).replace("-", " · ") + " ", st(DARK, ACCENT, true));
         this->_hits.append(Hit{QRect(inside.left() + 10, inside.top() + 2, x - inside.left() - 10, 1), [this]() {this->onKey_("y", "y");}}); // a click copies it
         if (left >= 0) {
-            const int bar = std::clamp(inside.width() - 26, 6, 24);
+            const int bar = std::clamp(inside.right() - x - 6, 0, 24); // what the code leaves, the time kept
             const int filled = std::clamp(left * bar / lifetime, 0, bar);
             const QColor color = left < 30 ? BAD : (left * 3 < lifetime ? WARN : ACCENT);
             x = this->_canvas.text(x + 2, inside.top() + 2, QString(filled, QChar(0x2501)), st(color));

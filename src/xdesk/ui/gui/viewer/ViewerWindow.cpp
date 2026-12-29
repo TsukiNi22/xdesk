@@ -23,6 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/ui/gui/viewer/ViewerWindow.hpp"
 #include "xdesk/ui/gui/theme/Theme.hpp"
+#include "xdesk/security/Crypto.hpp"
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QVBoxLayout>
@@ -108,7 +109,7 @@ xdesk::ui::gui::ViewerWindow::ViewerWindow(QWidget* parent)
         box.setWindowTitle(changed ? "Host identity CHANGED" : "New host");
         box.setIcon(changed ? QMessageBox::Critical : QMessageBox::Question);
         box.setText(changed ? "The identity of this host is not the one seen before. Someone may be intercepting the connection." : "First connection to this host. Check that the host panel shows the same identity:");
-        box.setInformativeText("<pre>" + fingerprint.left(23) + "</pre><small>" + fingerprint + "</small>");
+        box.setInformativeText("<pre>" + security::fingerprint_short(this->_client.fingerprint()) + "</pre><small>" + fingerprint + "</small>");
         box.addButton(changed ? "Connect anyway" : "It matches, connect", QMessageBox::AcceptRole);
         box.addButton(QMessageBox::Cancel);
         this->_client.acceptFingerprint(box.exec() == 0 && box.clickedButton() != box.button(QMessageBox::Cancel), true);

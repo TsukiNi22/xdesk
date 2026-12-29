@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xdesk/ui/tty/client/ClientTui.hpp"
 #include "xdesk/ui/tty/ansi/Paint.hpp"
+#include "xdesk/security/Crypto.hpp"
 #include "xdesk/net/Exposure.hpp"
 #include "xdesk/net/Protocol.hpp"
 #include <QJsonDocument>
@@ -234,7 +235,7 @@ void xdesk::ui::tty::ClientTui::drawStatus_(void)
     const int w = this->_canvas.width();
     const int h = this->_canvas.height();
     const int width = std::min(w - 4, 78);
-    const QRect box((w - width) / 2, std::max(1, h / 2 - 5), width, this->_fingerprint.isEmpty() ? 6 : 11);
+    const QRect box((w - width) / 2, std::max(1, h / 2 - 5), width, this->_fingerprint.isEmpty() ? 6 : 12);
     int y = box.top() + 2;
 
     this->_canvas.fill(QRect(0, 0, w, 1), st(QColor(), BAR));
@@ -255,8 +256,9 @@ void xdesk::ui::tty::ClientTui::drawStatus_(void)
         y++;
     }
     y++;
-    this->_canvas.text(box.left() + 4, y++, this->_fingerprint.left(23), st(ACCENT, DARK, true));
-    this->_canvas.text(box.left() + 4, y++, this->_fingerprint, st(MUTED, DARK), box.width() - 6);
+    this->_canvas.text(box.left() + 4, y++, security::fingerprint_short(this->_client.fingerprint()), st(ACCENT, DARK, true)); // as written on the host panel
+    this->_canvas.text(box.left() + 4, y++, this->_fingerprint.left(48), st(MUTED, DARK), box.width() - 6);
+    this->_canvas.text(box.left() + 4, y++, this->_fingerprint.mid(48), st(MUTED, DARK), box.width() - 6);
     y++;
     if (this->_fingerprintChanged) {
         const int x = this->_canvas.text(box.left() + 2, y, "Type yes to connect anyway: ", st(QColor(), DARK, true));
